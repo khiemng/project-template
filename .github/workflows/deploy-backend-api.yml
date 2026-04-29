@@ -2,9 +2,9 @@
 
 on:
   push:
-    branches: [ dev, master, 'release/*' ]
+    branches: [ dev, main, 'release/*' ]
   pull_request:
-    branches: [ dev, master, 'release/*' ]
+    branches: [ dev, main, 'release/*' ]
 
 env:
   DOTNET_VERSION: '9.0.x'
@@ -154,7 +154,7 @@ jobs:
 
   deploy-production:
     needs: build-and-test
-    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/master'
+    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: Production
     steps:
