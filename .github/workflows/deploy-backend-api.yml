@@ -8,6 +8,7 @@ on:
 
 env:
   DOTNET_VERSION: '9.0.x'
+  API_PROJECT: 'IdentityAdmin.API/IdentityAdmin.API.csproj'
 
 jobs:
   build-and-test:
@@ -22,13 +23,13 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore dependencies
-        run: dotnet restore
+        run: dotnet restore ${{ env.API_PROJECT }}
 
       - name: Build
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test --configuration Release --no-build --verbosity normal
+        run: dotnet test ${{ env.API_PROJECT }} --configuration Release --no-build --verbosity normal
 
   deploy-dev:
     needs: build-and-test
