@@ -78,10 +78,15 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Get DB_CONNECTION from GitHub secrets
+      - name: Get DB_CONNECTION_DEV from GitHub secrets
         env:
-          DB_CONNECTION: ${{ secrets.DB_CONNECTION }}
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION_DEV }}
         run: |
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::DB_CONNECTION_DEV secret is not set for the Development environment."
+            exit 1
+          fi
+          echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Zip publish folder
@@ -218,11 +223,15 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Get DB_CONNECTION from Key Vault
+      - name: Get DB_CONNECTION_PRODUCTION from GitHub secrets
         env:
-          KEYVAULT_NAME: ${{ secrets.KEYVAULT_NAME }}
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION_PRODUCTION }}
         run: |
-          DB_CONNECTION=$(az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "DB_CONNECTION" --query value -o tsv)
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::DB_CONNECTION_PRODUCTION secret is not set for the Production environment."
+            exit 1
+          fi
+          echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Zip publish folder
@@ -358,11 +367,15 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Get DB_CONNECTION from Key Vault
+      - name: Get DB_CONNECTION_PRODUCTION from GitHub secrets
         env:
-          KEYVAULT_NAME: ${{ secrets.KEYVAULT_NAME }}
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION_PRODUCTION }}
         run: |
-          DB_CONNECTION=$(az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "DB_CONNECTION" --query value -o tsv)
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::DB_CONNECTION_PRODUCTION secret is not set for the Release environment."
+            exit 1
+          fi
+          echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Zip publish folder
