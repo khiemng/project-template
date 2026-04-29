@@ -107,7 +107,7 @@ jobs:
 
       - name: Validate target App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp show \
@@ -118,7 +118,7 @@ jobs:
 
       - name: Validate SCM access
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deployment list-publishing-profiles \
@@ -128,7 +128,7 @@ jobs:
 
       - name: Configure Web App Service settings
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
@@ -147,7 +147,7 @@ jobs:
 
       - name: Enable App Service logging
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp log config \
@@ -159,7 +159,7 @@ jobs:
 
       - name: Deploy Web to Azure App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deploy \
@@ -252,7 +252,7 @@ jobs:
 
       - name: Validate target App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp show \
@@ -263,7 +263,7 @@ jobs:
 
       - name: Validate SCM access
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deployment list-publishing-profiles \
@@ -273,7 +273,7 @@ jobs:
 
       - name: Configure Web App Service settings
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
@@ -291,7 +291,7 @@ jobs:
 
       - name: Enable App Service logging
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp log config \
@@ -303,7 +303,7 @@ jobs:
 
       - name: Deploy Web to Azure App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deploy \
@@ -396,7 +396,7 @@ jobs:
 
       - name: Validate target App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp show \
@@ -407,7 +407,7 @@ jobs:
 
       - name: Validate SCM access
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deployment list-publishing-profiles \
@@ -417,7 +417,7 @@ jobs:
 
       - name: Configure Web App Service settings
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
@@ -435,7 +435,7 @@ jobs:
 
       - name: Enable App Service logging
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp log config \
@@ -447,7 +447,7 @@ jobs:
 
       - name: Deploy Web to Azure App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deploy \
