@@ -10,7 +10,6 @@ env:
   DOTNET_VERSION: '9.0.x'
   API_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.API/IdentityAdmin.API.csproj'
   API_DOCKERFILE: 'backend/IdentityAdmin/IdentityAdmin.API/Dockerfile'
-  WEB_DOCKERFILE: 'backend/IdentityAdmin/IdentityAdmin.Web/Dockerfile'
 
 jobs:
   build-and-test:
@@ -63,10 +62,15 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Get DB_CONNECTION from GitHub secrets
+      - name: Get DB_CONNECTION_DEV from GitHub secrets
         env:
-          DB_CONNECTION: ${{ secrets.DB_CONNECTION }}
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION_DEV }}
         run: |
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::DB_CONNECTION_DEV secret is not set for the Development environment."
+            exit 1
+          fi
+          echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Build API project (required for dotnet-ef)
@@ -83,9 +87,6 @@ jobs:
 
       - name: Build Docker image for IdentityAdmin.API
         run: docker build -t ${{ github.repository }}-api:${{ github.sha }} -f ${{ env.API_DOCKERFILE }} .
-
-      - name: Build Docker image for IdentityAdmin.Web
-        run: docker build -t ${{ github.repository }}-web:${{ github.sha }} -f ${{ env.WEB_DOCKERFILE }} .
 
       - name: Zip publish folder
         run: |
@@ -187,11 +188,15 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Get DB_CONNECTION from Key Vault
+      - name: Get DB_CONNECTION_PRODUCTION from GitHub secrets
         env:
-          KEYVAULT_NAME: ${{ secrets.KEYVAULT_NAME }}
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION_PRODUCTION }}
         run: |
-          DB_CONNECTION=$(az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "DB_CONNECTION" --query value -o tsv)
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::DB_CONNECTION_PRODUCTION secret is not set for the Production environment."
+            exit 1
+          fi
+          echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Build API project (required for dotnet-ef)
@@ -312,11 +317,15 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-      - name: Get DB_CONNECTION from Key Vault
+      - name: Get DB_CONNECTION_PRODUCTION from GitHub secrets
         env:
-          KEYVAULT_NAME: ${{ secrets.KEYVAULT_NAME }}
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION_PRODUCTION }}
         run: |
-          DB_CONNECTION=$(az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "DB_CONNECTION" --query value -o tsv)
+          if [ -z "$DB_CONNECTION" ]; then
+            echo "::error::DB_CONNECTION_PRODUCTION secret is not set for the Release environment."
+            exit 1
+          fi
+          echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Build API project (required for dotnet-ef)
