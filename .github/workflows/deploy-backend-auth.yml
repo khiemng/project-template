@@ -8,7 +8,7 @@ on:
 
 env:
   DOTNET_VERSION: '9.0.x'
-  WEB_PROJECT: 'IdentityAdmin.Web/IdentityAdmin.Web.csproj'
+  WEB_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.Web/IdentityAdmin.Web.csproj'
   PUBLISH_DIR: './publish/web'
   RUNTIME_IDENTIFIER: 'linux-x64'
 

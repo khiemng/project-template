@@ -8,7 +8,7 @@ on:
 
 env:
   DOTNET_VERSION: '9.0.x'
-  API_PROJECT: 'IdentityAdmin.API/IdentityAdmin.API.csproj'
+  API_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.API/IdentityAdmin.API.csproj'
 
 jobs:
   build-and-test:
