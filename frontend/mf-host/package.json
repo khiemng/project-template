@@ -1,0 +1,50 @@
+{
+  "name": "mf-host",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "npm run lint && ng build",
+    "lint": "ng lint",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "run:all": "node node_modules/@angular-architects/module-federation/src/server/mf-dev-server.js"
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/animations": "18.2.14",
+    "@angular/common": "18.2.14",
+    "@angular/compiler": "18.2.14",
+    "@angular/core": "18.2.14",
+    "@angular/forms": "18.2.14",
+    "@angular/platform-browser": "18.2.14",
+    "@angular/platform-browser-dynamic": "18.2.14",
+    "@angular/router": "18.2.14",
+    "@khiemng/mf-alert-contract": "file:shared-packages/mf-alert-contract/khiemng-mf-alert-contract-1.0.0.tgz",
+    "@popperjs/core": "^2.11.8",
+    "angular-oauth2-oidc": "^20.0.2",
+    "bootstrap": "^5.3.8",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.14.10"
+  },
+  "devDependencies": {
+    "@angular-architects/module-federation": "^18.0.6",
+    "@angular-devkit/build-angular": "18.2.14",
+    "@angular-eslint/builder": "^21.0.1",
+    "@angular/cli": "18.2.14",
+    "@angular/compiler-cli": "18.2.14",
+    "@types/jasmine": "~5.1.0",
+    "angular-eslint": "21.0.1",
+    "eslint": "^9.39.1",
+    "jasmine-core": "~5.2.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "ngx-build-plus": "^18.0.0",
+    "typescript": "~5.5.2",
+    "typescript-eslint": "8.46.4"
+  }
+}

@@ -1,0 +1,43 @@
+<svg
+  width="180"
+  height="180"
+  viewBox="0 0 200 200"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <defs>
+    <linearGradient id="shellGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#06b6d4" />
+    </linearGradient>
+  </defs>
+
+  <!-- Center Host / Shell -->
+  <rect
+    x="60"
+    y="60"
+    width="80"
+    height="80"
+    rx="16"
+    fill="url(#shellGradient)"
+  />
+
+  <!-- Micro App Nodes -->
+  <g fill="#94a3b8">
+    <!-- Top -->
+    <circle cx="100" cy="25" r="8" />
+    <!-- Right -->
+    <circle cx="175" cy="100" r="8" />
+    <!-- Bottom -->
+    <circle cx="100" cy="175" r="8" />
+    <!-- Left -->
+    <circle cx="25" cy="100" r="8" />
+  </g>
+
+  <!-- Connection Lines -->
+  <g stroke="#64748b" stroke-width="2">
+    <line x1="100" y1="60" x2="100" y2="33" />
+    <line x1="140" y1="100" x2="167" y2="100" />
+    <line x1="100" y1="140" x2="100" y2="167" />
+    <line x1="60" y1="100" x2="33" y2="100" />
+  </g>
+</svg>

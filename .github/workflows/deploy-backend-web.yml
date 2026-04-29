@@ -1,0 +1,454 @@
+﻿name: Deploy IdentityAdmin.Web Pipeline
+
+on:
+  push:
+    branches: [ dev, master, 'release/*' ]
+  pull_request:
+    branches: [ dev, master, 'release/*' ]
+
+env:
+  DOTNET_VERSION: '9.0.x'
+  WEB_PROJECT: 'IdentityAdmin.Web/IdentityAdmin.Web.csproj'
+  PUBLISH_DIR: './publish/web'
+  RUNTIME_IDENTIFIER: 'linux-x64'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --configuration Release --no-build --verbosity normal
+
+  deploy-dev:
+    needs: build-and-test
+    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    environment: Development
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Clean publish artifacts
+        run: |
+          rm -rf "${{ env.PUBLISH_DIR }}"
+          rm -f publish-web.zip
+
+      - name: Restore Web dependencies
+        run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
+
+      - name: Publish Web (self-contained)
+        run: >
+          dotnet publish ${{ env.WEB_PROJECT }}
+          --configuration Release
+          --runtime ${{ env.RUNTIME_IDENTIFIER }}
+          --self-contained true
+          /p:UseAppHost=true
+          --output ${{ env.PUBLISH_DIR }}
+          --no-restore
+
+      - name: Ensure executable permission
+        run: chmod +x "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
+
+      - name: Verify publish output
+        run: |
+          test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
+          test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web.dll"
+
+      - name: Azure Login (service principal)
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Get DB_CONNECTION from GitHub secrets
+        env:
+          DB_CONNECTION: ${{ secrets.DB_CONNECTION }}
+        run: |
+          echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
+
+      - name: Zip publish folder
+        run: |
+          cd publish/web
+          zip -r ../../publish-web.zip .
+
+      - name: Ensure subscription is set (optional)
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          if [ -n "${AZURE_SUBSCRIPTION_ID}" ]; then
+            echo "Setting Azure subscription to ${AZURE_SUBSCRIPTION_ID}"
+            az account set --subscription "${AZURE_SUBSCRIPTION_ID}" || az account show
+          else
+            echo "AZURE_SUBSCRIPTION_ID not set, skipping subscription selection"
+          fi
+
+      - name: Validate target App Service
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp show \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --query "{name:name,kind:kind,state:state,host:defaultHostName}" \
+            -o table
+
+      - name: Validate SCM access
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp deployment list-publishing-profiles \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            -o none
+
+      - name: Configure Web App Service settings
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+          DB_CONNECTION: ${{ env.DB_CONNECTION }}
+        run: |
+          az webapp config set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --startup-file "./IdentityAdmin.Web"
+
+          az webapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --settings \
+              ASPNETCORE_ENVIRONMENT=Staging \
+              OpenIddict__Issuer="https://${AZURE_APP_NAME}.azurewebsites.net/" \
+              ConnectionStrings__DefaultConnection="$DB_CONNECTION"
+
+      - name: Enable App Service logging
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp log config \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --application-logging filesystem \
+            --level verbose \
+            --web-server-logging filesystem
+
+      - name: Deploy Web to Azure App Service
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp deploy \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --src-path publish-web.zip \
+            --type zip \
+            --clean true
+
+          az webapp restart \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME"
+
+          az webapp log tail \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --timeout 30 || true
+
+  deploy-production:
+    needs: build-and-test
+    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: Production
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Clean publish artifacts
+        run: |
+          rm -rf "${{ env.PUBLISH_DIR }}"
+          rm -f publish-web.zip
+
+      - name: Restore Web dependencies
+        run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
+
+      - name: Publish Web (self-contained)
+        run: >
+          dotnet publish ${{ env.WEB_PROJECT }}
+          --configuration Release
+          --runtime ${{ env.RUNTIME_IDENTIFIER }}
+          --self-contained true
+          /p:UseAppHost=true
+          --output ${{ env.PUBLISH_DIR }}
+          --no-restore
+
+      - name: Ensure executable permission
+        run: chmod +x "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
+
+      - name: Verify publish output
+        run: |
+          test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
+          test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web.dll"
+
+      - name: Azure Login (service principal)
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Get DB_CONNECTION from Key Vault
+        env:
+          KEYVAULT_NAME: ${{ secrets.KEYVAULT_NAME }}
+        run: |
+          DB_CONNECTION=$(az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "DB_CONNECTION" --query value -o tsv)
+          echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
+
+      - name: Zip publish folder
+        run: |
+          cd publish/web
+          zip -r ../../publish-web.zip .
+
+      - name: Ensure subscription is set (optional)
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          if [ -n "${AZURE_SUBSCRIPTION_ID}" ]; then
+            echo "Setting Azure subscription to ${AZURE_SUBSCRIPTION_ID}"
+            az account set --subscription "${AZURE_SUBSCRIPTION_ID}" || az account show
+          else
+            echo "AZURE_SUBSCRIPTION_ID not set, skipping subscription selection"
+          fi
+
+      - name: Validate target App Service
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp show \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --query "{name:name,kind:kind,state:state,host:defaultHostName}" \
+            -o table
+
+      - name: Validate SCM access
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp deployment list-publishing-profiles \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            -o none
+
+      - name: Configure Web App Service settings
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+          DB_CONNECTION: ${{ env.DB_CONNECTION }}
+        run: |
+          az webapp config set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --startup-file "./IdentityAdmin.Web"
+
+          az webapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --settings \
+              ASPNETCORE_ENVIRONMENT=Production \
+              ConnectionStrings__DefaultConnection="$DB_CONNECTION"
+
+      - name: Enable App Service logging
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp log config \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --application-logging filesystem \
+            --level verbose \
+            --web-server-logging filesystem
+
+      - name: Deploy Web to Azure App Service
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp deploy \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --src-path publish-web.zip \
+            --type zip \
+            --clean true
+
+          az webapp restart \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME"
+
+          az webapp log tail \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --timeout 30 || true
+
+  deploy-release:
+    needs: build-and-test
+    if: needs.build-and-test.result == 'success' && startsWith(github.ref, 'refs/heads/release/')
+    runs-on: ubuntu-latest
+    environment: Release
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Clean publish artifacts
+        run: |
+          rm -rf "${{ env.PUBLISH_DIR }}"
+          rm -f publish-web.zip
+
+      - name: Restore Web dependencies
+        run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
+
+      - name: Publish Web (self-contained)
+        run: >
+          dotnet publish ${{ env.WEB_PROJECT }}
+          --configuration Release
+          --runtime ${{ env.RUNTIME_IDENTIFIER }}
+          --self-contained true
+          /p:UseAppHost=true
+          --output ${{ env.PUBLISH_DIR }}
+          --no-restore
+
+      - name: Ensure executable permission
+        run: chmod +x "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
+
+      - name: Verify publish output
+        run: |
+          test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
+          test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web.dll"
+
+      - name: Azure Login (service principal)
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Get DB_CONNECTION from Key Vault
+        env:
+          KEYVAULT_NAME: ${{ secrets.KEYVAULT_NAME }}
+        run: |
+          DB_CONNECTION=$(az keyvault secret show --vault-name "$KEYVAULT_NAME" --name "DB_CONNECTION" --query value -o tsv)
+          echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
+
+      - name: Zip publish folder
+        run: |
+          cd publish/web
+          zip -r ../../publish-web.zip .
+
+      - name: Ensure subscription is set (optional)
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        run: |
+          if [ -n "${AZURE_SUBSCRIPTION_ID}" ]; then
+            echo "Setting Azure subscription to ${AZURE_SUBSCRIPTION_ID}"
+            az account set --subscription "${AZURE_SUBSCRIPTION_ID}" || az account show
+          else
+            echo "AZURE_SUBSCRIPTION_ID not set, skipping subscription selection"
+          fi
+
+      - name: Validate target App Service
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp show \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --query "{name:name,kind:kind,state:state,host:defaultHostName}" \
+            -o table
+
+      - name: Validate SCM access
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp deployment list-publishing-profiles \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            -o none
+
+      - name: Configure Web App Service settings
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+          DB_CONNECTION: ${{ env.DB_CONNECTION }}
+        run: |
+          az webapp config set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --startup-file "./IdentityAdmin.Web"
+
+          az webapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --settings \
+              ASPNETCORE_ENVIRONMENT=Release \
+              ConnectionStrings__DefaultConnection="$DB_CONNECTION"
+
+      - name: Enable App Service logging
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp log config \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --application-logging filesystem \
+            --level verbose \
+            --web-server-logging filesystem
+
+      - name: Deploy Web to Azure App Service
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_WEB_WEBAPP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          az webapp deploy \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --src-path publish-web.zip \
+            --type zip \
+            --clean true
+
+          az webapp restart \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME"
+
+          az webapp log tail \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --timeout 30 || true

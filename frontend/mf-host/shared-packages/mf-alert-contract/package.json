@@ -1,0 +1,14 @@
+{
+  "name": "@khiemng/mf-alert-contract",
+  "version": "1.0.0",
+  "description": "Shared alert contract for micro frontend",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "license": "MIT"
+}

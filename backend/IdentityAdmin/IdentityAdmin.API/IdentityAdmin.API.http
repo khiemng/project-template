@@ -1,0 +1,6 @@
+@IdentityAdmin.API_HostAddress = http://localhost:5155
+
+GET {{IdentityAdmin.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

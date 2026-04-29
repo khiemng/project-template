@@ -1,0 +1,12 @@
+.navbar-nav .dropdown-menu {
+	left: auto;
+	right: 0;
+	min-width: 180px;
+	transform: translate3d(0, 8px, 0) !important;
+	top: 71%;
+}
+
+.navbar-nav .dropdown-menu {
+	max-width: 90vw;
+	box-sizing: border-box;
+}
