@@ -16,14 +16,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 var configuredLogFolder = builder.Configuration["Logging:LogFolder:Path"];
 var defaultSegments = builder.Configuration.GetSection("Logging:DefaultLogFolderSegments").Get<string[]>()
-                      ?? new[] { "Logs", "IdentityAdmin.API" };
+ ?? new[] { "Logs", "IdentityAdmin.API" };
 
 var pathParts = new List<string> { AppContext.BaseDirectory };
 pathParts.AddRange(defaultSegments);
 
 var resolvedLogFolder = string.IsNullOrWhiteSpace(configuredLogFolder)
-    ? Path.Combine(pathParts.ToArray())
-    : configuredLogFolder;
+ ? Path.Combine(pathParts.ToArray())
+ : configuredLogFolder;
 
 var fallbackLogFolder = Path.Combine(AppContext.BaseDirectory, "Logs", "IdentityAdmin.API");
 
@@ -39,13 +39,40 @@ catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOExceptio
 }
 
 var logFileName = builder.Configuration["Logging:LogFileName"] ?? "identityadmin_api-log-.txt";
-builder.Configuration["Serilog:WriteTo:0:Args:path"] = Path.Combine(resolvedLogFolder, logFileName);
+// Ensure Serilog configuration is present and valid for hosting/tooling scenarios (dotnet-ef)
+var serilogSection = builder.Configuration.GetSection("Serilog");
+if (!serilogSection.Exists())
+{
+    // Provide a minimal Console sink configuration so Serilog.Settings.Configuration has valid values
+    builder.Configuration["Serilog:Using:0"] = "Serilog.Sinks.Console";
+    builder.Configuration["Serilog:MinimumLevel:Default"] = "Information";
+    builder.Configuration["Serilog:WriteTo:0:Name"] = "Console";
+    builder.Configuration["Serilog:WriteTo:0:Args:outputTemplate"] = "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}";
+}
+else
+{
+    // If a File sink is being used in configuration, set its path. Avoid creating Args:path without a Name element.
+    var writeTo0Name = builder.Configuration["Serilog:WriteTo:0:Name"];
+    if (string.IsNullOrWhiteSpace(writeTo0Name))
+    {
+        // If args.path exists but Name is missing, assume File sink to preserve previous intent
+        if (!string.IsNullOrWhiteSpace(builder.Configuration["Serilog:WriteTo:0:Args:path"]))
+        {
+            builder.Configuration["Serilog:WriteTo:0:Name"] = "File";
+            writeTo0Name = "File";
+        }
+    }
 
+    if (string.Equals(writeTo0Name, "File", StringComparison.OrdinalIgnoreCase))
+    {
+        builder.Configuration["Serilog:WriteTo:0:Args:path"] = Path.Combine(resolvedLogFolder, logFileName);
+    }
+}
 
 Log.Logger = new LoggerConfiguration()
-    .ReadFrom.Configuration(builder.Configuration)
-    .Enrich.FromLogContext()
-    .CreateLogger();
+ .ReadFrom.Configuration(builder.Configuration)
+ .Enrich.FromLogContext()
+ .CreateLogger();
 
 builder.Host.UseSerilog();
 
@@ -62,16 +89,16 @@ builder.Services.AddIdentityAdminFeature();
 builder.Services.AddIdentityAdminInfrastructure(builder.Configuration);
 
 builder.Services.AddMediatR(cfg =>
-    cfg.RegisterServicesFromAssemblyContaining<Program>());
+ cfg.RegisterServicesFromAssemblyContaining<Program>());
 
 builder.Services
-    .AddIdentity<ApplicationUser, ApplicationRole>(options =>
-    {
-        options.User.RequireUniqueEmail = true;
-    })
-    .AddSignInManager()
-    .AddEntityFrameworkStores<IdentityAdminDbContext>()
-    .AddDefaultTokenProviders();
+ .AddIdentity<ApplicationUser, ApplicationRole>(options =>
+ {
+     options.User.RequireUniqueEmail = true;
+ })
+ .AddSignInManager()
+ .AddEntityFrameworkStores<IdentityAdminDbContext>()
+ .AddDefaultTokenProviders();
 
 // Read JWT / IdentityServer and client app settings from configuration
 var jwtSection = builder.Configuration.GetSection("JwtBearer");
@@ -149,13 +176,13 @@ builder.Services.AddCors(options =>
     options.AddDefaultPolicy(policy =>
     {
         policy.WithOrigins(clientOrigins)
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+     .AllowAnyHeader()
+     .AllowAnyMethod();
     });
 });
 
 builder.Services.Configure<IdentityServerOptions>(
-    builder.Configuration.GetSection("IdentityServer"));
+ builder.Configuration.GetSection("IdentityServer"));
 
 var app = builder.Build();
 
