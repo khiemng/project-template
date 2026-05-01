@@ -86,7 +86,7 @@ jobs:
             --startup-project ${{ env.API_PROJECT }}
 
       - name: Build Docker image for IdentityAdmin.API
-        run: docker build -t ${{ github.repository }}-api:${{ github.sha }} -f ${{ env.API_DOCKERFILE }} .
+        run: docker build -t ${{ github.repository }}-api:${{ github.sha }} -f ${{ env.API_DOCKERFILE }} backend/IdentityAdmin
 
       - name: Zip publish folder
         run: |
