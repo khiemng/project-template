@@ -94,7 +94,7 @@ internal class Program
             var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
             if (corsOrigins.Length == 0)
             {
-                Log.Warning("No CORS origins configured (Cors:AllowedOrigins). If you are running in Development, add http://localhost:4200 to appsettings.Development.json.");
+                Log.Warning("No CORS origins configured (Cors:AllowedOrigins). If you are running in Local, add http://localhost:4200 to appsettings.Local.json.");
             }
 
             builder.Services.AddCors(options =>
