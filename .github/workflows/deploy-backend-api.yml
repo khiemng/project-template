@@ -64,11 +64,11 @@ jobs:
 
       - name: Validate required secrets
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           if [ -z "$AZURE_APP_NAME" ]; then
-            echo "::error::AZURE_IDENTITYADMIN_API_WEBAPP_NAME secret is not set for the Development environment."
+            echo "::error::AZURE_PROJECT_TEMPLATE_API_DEV_NAME secret is not set for the Development environment."
             exit 1
           fi
           if [ -z "$AZURE_RESOURCE_GROUP" ]; then
@@ -125,7 +125,7 @@ jobs:
 
       - name: Validate target App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp show \
@@ -136,7 +136,7 @@ jobs:
 
       - name: Validate SCM access
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deployment list-publishing-profiles \
@@ -146,7 +146,7 @@ jobs:
 
       - name: Deploy API to Azure App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deploy \
@@ -159,7 +159,7 @@ jobs:
 
       - name: Configure App Service settings
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
