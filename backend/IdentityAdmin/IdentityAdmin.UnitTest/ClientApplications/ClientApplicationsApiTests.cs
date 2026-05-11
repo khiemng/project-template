@@ -59,7 +59,7 @@ namespace IdentityAdmin.UnitTest.ClientApplications
 
             using var client = _factory.CreateClient();
             client.DefaultRequestHeaders.Add("X-Test-UserId", Guid.NewGuid().ToString());
-            client.DefaultRequestHeaders.Add("X-Test-Permissions", "System.ApplicationManagement.Read");
+            client.DefaultRequestHeaders.Add("X-Test-Permissions", "System.ClientAppsManagement.Read");
 
             var listResponse = await client.GetAsync("/api/client-applications?page=1&pageSize=10&search=integration");
             listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
