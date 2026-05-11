@@ -1,0 +1,48 @@
+<section class="form-page">
+  <div class="form-page__intro">
+    <p class="form-page__eyebrow">Remote Placeholder</p>
+    <h2>{{ isEditMode() ? 'Edit Client Application' : 'Create Client Application' }}</h2>
+    <p>
+      This scaffold keeps the routing and form surface in place so the next pass can connect the real API, validation messages, and store state.
+    </p>
+  </div>
+
+  <form class="application-form" [formGroup]="form">
+    <label>
+      <span>Client Id</span>
+      <input type="text" formControlName="clientId" />
+    </label>
+
+    <label>
+      <span>Display Name</span>
+      <input type="text" formControlName="displayName" />
+    </label>
+
+    <label>
+      <span>Client Type</span>
+      <select formControlName="clientType">
+        <option value="confidential">Confidential</option>
+        <option value="public">Public</option>
+      </select>
+    </label>
+
+    <label>
+      <span>Consent Type</span>
+      <select formControlName="consentType">
+        <option value="explicit">Explicit</option>
+        <option value="systematic">Systematic</option>
+        <option value="implicit">Implicit</option>
+      </select>
+    </label>
+
+    <label class="application-form__full-width">
+      <span>Redirect Uri</span>
+      <input type="url" formControlName="redirectUri" />
+    </label>
+
+    <div class="application-form__actions">
+      <a routerLink="/applications">Back to list</a>
+      <button type="button" [disabled]="form.invalid">Save placeholder</button>
+    </div>
+  </form>
+</section>

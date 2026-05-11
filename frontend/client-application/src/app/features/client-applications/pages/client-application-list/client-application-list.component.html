@@ -1,0 +1,29 @@
+<section class="list-page">
+  <div class="list-page__toolbar">
+    <div>
+      <p class="list-page__eyebrow">Remote Placeholder</p>
+      <h2>Client Applications</h2>
+      <p>
+        This remote is ready for the next step: wiring the real API, signal store, and forms for OpenIddict application management.
+      </p>
+    </div>
+
+    <a class="list-page__primary-action" routerLink="create">Create Application</a>
+  </div>
+
+  <div class="list-page__grid">
+    @for (item of items; track item.id) {
+      <article class="application-card">
+      <div class="application-card__meta">
+        <span>{{ item.type }}</span>
+        <span>{{ item.consent }}</span>
+      </div>
+
+      <h3>{{ item.displayName }}</h3>
+      <p>{{ item.clientId }}</p>
+
+      <a [routerLink]="['edit', item.id]">Edit placeholder</a>
+      </article>
+    }
+  </div>
+</section>

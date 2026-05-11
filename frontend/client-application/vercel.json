@@ -1,0 +1,9 @@
+{
+  "buildCommand": "npx ng build --configuration production",
+  "outputDirectory": "dist/mf-host",
+  "installCommand": "npm ci --legacy-peer-deps",
+  "framework": null,
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

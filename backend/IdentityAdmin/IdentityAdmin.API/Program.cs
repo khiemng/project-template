@@ -258,3 +258,5 @@ if (applyMigrations || applySeedData)
 }
 
 app.Run();
+
+public partial class Program;

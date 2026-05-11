@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { loadRemoteModule } from '@angular-architects/module-federation';
-import { AuthGuard, IdentityAdminGroupGuard } from './core/auth/auth-guard';
+import { AuthGuard, ClientApplicationManagementGuard, IdentityAdminGroupGuard } from './core/auth/auth-guard';
 import { AuthCallbackComponent } from './auth-callback/auth-callback.component';
 import { AuthLogoutCallbackComponent } from './auth-logout-callback/auth-logout-callback.component';
 
@@ -106,6 +106,36 @@ export const routes: Routes = [
             exposedModule: './UserChangePassword',
           }).then(m => m.ChangePasswordComponent),
         canActivate: [AuthGuard],
+      },
+      {
+        path: 'applications',
+        loadChildren: () =>
+          loadRemoteModule({
+            type: 'module',
+            remoteEntry: 'http://localhost:4202/remoteEntry.js',
+            exposedModule: './ClientApplicationRoutes',
+          }).then(m => m.CLIENT_APPLICATION_ROUTES),
+        canActivate: [AuthGuard, ClientApplicationManagementGuard],
+      },
+      {
+        path: 'applications/create',
+        loadComponent: () =>
+          loadRemoteModule({
+            type: 'module',
+            remoteEntry: 'http://localhost:4202/remoteEntry.js',
+            exposedModule: './ClientApplicationForm',
+          }).then(m => m.ClientApplicationFormComponent),
+        canActivate: [AuthGuard, ClientApplicationManagementGuard],
+      },
+      {
+        path: 'applications/edit/:id',
+        loadComponent: () =>
+          loadRemoteModule({
+            type: 'module',
+            remoteEntry: 'http://localhost:4202/remoteEntry.js',
+            exposedModule: './ClientApplicationForm',
+          }).then(m => m.ClientApplicationFormComponent),
+        canActivate: [AuthGuard, ClientApplicationManagementGuard],
       },
     ],
   },
