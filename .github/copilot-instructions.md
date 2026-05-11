@@ -30,7 +30,7 @@ This repository contains:
 
 - Angular 18 standalone components
 - Use Signals when possible
-- Use TailwindCSS
+- Use Boostrap 5 for styling
 - Feature-based folder structure
 - Smart/dumb component separation
 - Avoid business logic in components

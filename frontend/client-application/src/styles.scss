@@ -1,1 +1,73 @@
-/* You can add global styles to this file, and also import other style files */
+@import "bootstrap/scss/bootstrap";
+
+:root {
+	--sb-admin-body-bg: #f8f9fc;
+	--sb-admin-body-color: #5a5c69;
+	--sb-admin-card-border: #e3e6f0;
+	--sb-admin-card-header-bg: #f8f9fc;
+	--sb-admin-card-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+	--sb-admin-primary: #4e73df;
+	--sb-admin-primary-border: #4e73df;
+	--sb-admin-primary-hover: #2e59d9;
+	--sb-admin-input-border: #d1d3e2;
+	--sb-admin-table-head: #f8f9fc;
+}
+
+body {
+	min-height: 100vh;
+	background-color: var(--sb-admin-body-bg);
+	color: var(--sb-admin-body-color);
+}
+
+.card {
+	border: 1px solid var(--sb-admin-card-border);
+	border-radius: 0.35rem;
+	box-shadow: var(--sb-admin-card-shadow);
+}
+
+.card-header {
+	background-color: var(--sb-admin-card-header-bg);
+	border-bottom: 1px solid var(--sb-admin-card-border);
+}
+
+.form-control,
+.form-select {
+	border-color: var(--sb-admin-input-border);
+	border-radius: 0.35rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+	border-color: #bac8f3;
+	box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+}
+
+.btn-primary {
+	background-color: var(--sb-admin-primary);
+	border-color: var(--sb-admin-primary-border);
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+	background-color: var(--sb-admin-primary-hover);
+	border-color: var(--sb-admin-primary-hover);
+}
+
+.table {
+	color: var(--sb-admin-body-color);
+}
+
+.table thead th {
+	background-color: var(--sb-admin-table-head);
+	border-bottom: 1px solid var(--sb-admin-card-border);
+	color: #6e707e;
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
+.table > :not(caption) > * > * {
+	border-bottom-color: var(--sb-admin-card-border);
+}

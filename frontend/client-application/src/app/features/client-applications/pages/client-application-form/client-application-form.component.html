@@ -1,48 +1,57 @@
-<section class="form-page">
-  <div class="form-page__intro">
-    <p class="form-page__eyebrow">Remote Placeholder</p>
-    <h2>{{ isEditMode() ? 'Edit Client Application' : 'Create Client Application' }}</h2>
-    <p>
-      This scaffold keeps the routing and form surface in place so the next pass can connect the real API, validation messages, and store state.
-    </p>
-  </div>
-
-  <form class="application-form" [formGroup]="form">
-    <label>
-      <span>Client Id</span>
-      <input type="text" formControlName="clientId" />
-    </label>
-
-    <label>
-      <span>Display Name</span>
-      <input type="text" formControlName="displayName" />
-    </label>
-
-    <label>
-      <span>Client Type</span>
-      <select formControlName="clientType">
-        <option value="confidential">Confidential</option>
-        <option value="public">Public</option>
-      </select>
-    </label>
-
-    <label>
-      <span>Consent Type</span>
-      <select formControlName="consentType">
-        <option value="explicit">Explicit</option>
-        <option value="systematic">Systematic</option>
-        <option value="implicit">Implicit</option>
-      </select>
-    </label>
-
-    <label class="application-form__full-width">
-      <span>Redirect Uri</span>
-      <input type="url" formControlName="redirectUri" />
-    </label>
-
-    <div class="application-form__actions">
-      <a routerLink="/applications">Back to list</a>
-      <button type="button" [disabled]="form.invalid">Save placeholder</button>
+<section class="form-page container-fluid px-3 px-lg-4 py-4">
+  <div class="card shadow-sm">
+    <div class="card-header px-4 px-lg-5 py-3">
+      <div>
+        <p class="text-uppercase text-muted small fw-semibold mb-2">Remote Placeholder</p>
+        <h2 class="h3 mb-2">{{ isEditMode() ? 'Edit Client Application' : 'Create Client Application' }}</h2>
+        <p class="text-secondary mb-0">
+          This scaffold keeps the routing and form surface in place so the next pass can connect the real API, validation messages, and store state.
+        </p>
+      </div>
     </div>
-  </form>
+    <div class="card-body p-4 p-lg-5">
+      <div class="border-bottom pb-3 mb-4">
+        <h3 class="h6 mb-1">Application Details</h3>
+        <p class="text-muted mb-0">Configure the client metadata used by the placeholder application flow.</p>
+      </div>
+      <form class="row g-3" [formGroup]="form">
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="clientId">Client Id</label>
+          <input id="clientId" type="text" class="form-control" formControlName="clientId" />
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="displayName">Display Name</label>
+          <input id="displayName" type="text" class="form-control" formControlName="displayName" />
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="clientType">Client Type</label>
+          <select id="clientType" class="form-select" formControlName="clientType">
+            <option value="confidential">Confidential</option>
+            <option value="public">Public</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-md-6">
+          <label class="form-label" for="consentType">Consent Type</label>
+          <select id="consentType" class="form-select" formControlName="consentType">
+            <option value="explicit">Explicit</option>
+            <option value="systematic">Systematic</option>
+            <option value="implicit">Implicit</option>
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="redirectUri">Redirect Uri</label>
+          <input id="redirectUri" type="url" class="form-control" formControlName="redirectUri" />
+        </div>
+
+        <div class="col-12 d-flex flex-column flex-sm-row justify-content-between gap-2 pt-2">
+          <a class="btn btn-outline-secondary" routerLink="/applications">Back to list</a>
+          <button type="button" class="btn btn-primary" [disabled]="form.invalid">Save placeholder</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </section>

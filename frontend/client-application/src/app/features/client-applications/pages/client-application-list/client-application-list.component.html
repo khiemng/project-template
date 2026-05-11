@@ -1,29 +1,53 @@
-<section class="list-page">
-  <div class="list-page__toolbar">
-    <div>
-      <p class="list-page__eyebrow">Remote Placeholder</p>
-      <h2>Client Applications</h2>
-      <p>
-        This remote is ready for the next step: wiring the real API, signal store, and forms for OpenIddict application management.
-      </p>
-    </div>
+<section class="list-page container-fluid px-3 px-lg-4 py-4">
+  <div class="card shadow-sm">
+    <div class="card-header px-4 px-lg-5 py-3">
+      <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
+        <div>
+          <p class="text-uppercase text-muted small fw-semibold mb-2">Remote Placeholder</p>
+          <h2 class="h3 mb-2">Client Applications</h2>
+          <p class="text-secondary mb-0">
+            This remote is ready for the next step: wiring the real API, signal store, and forms for OpenIddict application management.
+          </p>
+        </div>
 
-    <a class="list-page__primary-action" routerLink="create">Create Application</a>
-  </div>
-
-  <div class="list-page__grid">
-    @for (item of items; track item.id) {
-      <article class="application-card">
-      <div class="application-card__meta">
-        <span>{{ item.type }}</span>
-        <span>{{ item.consent }}</span>
+        <a class="btn btn-primary" routerLink="create">Create Application</a>
       </div>
-
-      <h3>{{ item.displayName }}</h3>
-      <p>{{ item.clientId }}</p>
-
-      <a [routerLink]="['edit', item.id]">Edit placeholder</a>
-      </article>
-    }
+    </div>
+    <div class="card-body p-4 p-lg-5">
+      <div class="border-bottom pb-3 mb-4">
+        <h3 class="h6 mb-1">Registered Applications</h3>
+        <p class="text-muted mb-0">Review the placeholder client registrations and open a record for editing.</p>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th scope="col">Display Name</th>
+              <th scope="col">Client Id</th>
+              <th scope="col">Type</th>
+              <th scope="col">Consent</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.id) {
+              <tr>
+                <td class="fw-semibold">{{ item.displayName }}</td>
+                <td>{{ item.clientId }}</td>
+                <td>
+                  <span class="badge text-bg-light border text-capitalize">{{ item.type }}</span>
+                </td>
+                <td>
+                  <span class="badge text-bg-light border text-capitalize">{{ item.consent }}</span>
+                </td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" [routerLink]="['edit', item.id]">Edit placeholder</a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </section>
