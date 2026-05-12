@@ -53,24 +53,17 @@ jobs:
           rm -f publish-web.zip
 
       - name: Restore Web dependencies
-        run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
+        run: dotnet restore ${{ env.WEB_PROJECT }}
 
-      - name: Publish Web (self-contained)
-        run: >
-          dotnet publish ${{ env.WEB_PROJECT }}
-          --configuration Release
-          --runtime ${{ env.RUNTIME_IDENTIFIER }}
-          --self-contained true
-          /p:UseAppHost=true
-          --output ${{ env.PUBLISH_DIR }}
-          --no-restore
-
-      - name: Ensure executable permission
-        run: chmod +x "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
+      - name: Publish Web (framework-dependent)
+        run: |
+          dotnet publish ${{ env.WEB_PROJECT }} \
+            --configuration Release \
+            --output ${{ env.PUBLISH_DIR }} \
+            --no-restore
 
       - name: Verify publish output
         run: |
-          test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web"
           test -f "${{ env.PUBLISH_DIR }}/IdentityAdmin.Web.dll"
 
       - name: Azure Login (service principal)
@@ -132,10 +125,11 @@ jobs:
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
+          # For framework-dependent deployment use "dotnet <dll>"
           az webapp config set \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME" \
-            --startup-file "./IdentityAdmin.Web"
+            --startup-file "dotnet IdentityAdmin.Web.dll"
 
           az webapp config appsettings set \
             --resource-group "$AZURE_RESOURCE_GROUP" \
@@ -143,7 +137,8 @@ jobs:
             --settings \
               ASPNETCORE_ENVIRONMENT=Staging \
               OpenIddict__Issuer="https://${AZURE_APP_NAME}.azurewebsites.net/" \
-              ConnectionStrings__DefaultConnection="$DB_CONNECTION"
+              ConnectionStrings__DefaultConnection="$DB_CONNECTION" \
+              WEBSITE_START_TIME_LIMIT=600
 
       - name: Enable App Service logging
         env:
@@ -157,7 +152,7 @@ jobs:
             --level verbose \
             --web-server-logging filesystem
 
-      - name: Deploy Web to Azure App Service
+      - name: Deploy Web to Azure App Service (zip) and collect logs
         env:
           AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
@@ -173,7 +168,17 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME"
 
+          # Download logs for post-mortem and list contents
+          az webapp log download \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_NAME" \
+            --log-file-path ./logs.zip || true
+          if [ -f logs.zip ]; then
+            unzip -l logs.zip || true
+          fi
+
+          # Stream logs longer so we can see startup exceptions (increase timeout)
           az webapp log tail \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME" \
-            --timeout 30 || true
+            --timeout 600 || true
