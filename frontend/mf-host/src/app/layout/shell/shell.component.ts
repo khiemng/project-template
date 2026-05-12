@@ -9,6 +9,7 @@ import HostAlertBus from '../../services/host-alert-bus';
 import { UserDataResponse } from '../../models/user-data-response';
 import { AUTHENTICATION_TYPES } from '../../shared/consts/authentication-type.const';
 import { environment } from '../../../environments/environment';
+import { mapIdentityClaims } from '../../core/auth/identity-claims';
 
 @Component({
   selector: 'app-shell',
@@ -34,13 +35,13 @@ export class ShellComponent implements OnInit, OnDestroy {
 
     // Initialize synchronously then react to auth events
     this.isAuthenticated = this.oauthService.hasValidAccessToken();
-    this.userData = this.oauthService.getIdentityClaims() as UserDataResponse | undefined;
+    this.userData = mapIdentityClaims(this.oauthService.getIdentityClaims());
 
     this.oauthService.events
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         this.isAuthenticated = this.oauthService.hasValidAccessToken();
-        this.userData = this.oauthService.getIdentityClaims() as UserDataResponse | undefined;
+        this.userData = mapIdentityClaims(this.oauthService.getIdentityClaims());
       });
 
     HostAlertBus.alerts$

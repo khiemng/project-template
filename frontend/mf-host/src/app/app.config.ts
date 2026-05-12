@@ -6,6 +6,7 @@ import { routes } from './app.routes';
 import { AuthInterceptor } from './core/auth/auth-interceptor';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { environment } from '../environments/environment';
+import { hasPermissionClaims } from './core/auth/identity-claims';
 
 function isInIframe(): boolean {
   try {
@@ -48,6 +49,10 @@ export const appConfig: ApplicationConfig = {
         }
         oauthService.configure(authConfig);
         await oauthService.loadDiscoveryDocumentAndTryLogin();
+
+        if (oauthService.hasValidAccessToken() && !hasPermissionClaims(oauthService.getIdentityClaims())) {
+          await oauthService.loadUserProfile();
+        }
       },
       deps: [OAuthService],
       multi: true,

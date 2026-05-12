@@ -1,0 +1,38 @@
+<nav class="sb-topnav navbar navbar-expand navbar-dark bg-dark">
+    <!-- Navbar Brand-->
+    <a class="navbar-brand ps-3" href="index.html">Shell App</a>
+    <!-- Sidebar Toggle-->
+    <button class="btn btn-link btn-sm order-1 order-lg-0 me-4 me-lg-0"
+            id="sidebarToggle"
+            type="button"
+            (click)="sidebarToggle.emit()">
+        <i class="fas fa-bars"></i>
+    </button>
+    <!-- Navbar Search-->
+    <div class="d-none d-md-inline-block form-inline ms-auto me-0 me-md-3 my-2 my-md-0">
+    </div>
+    <!-- Navbar-->
+    <ul class="navbar-nav ms-auto ms-md-0 me-3 me-lg-4">
+        <li class="nav-item dropdown" [class.show]="isDropdownOpen">
+            <button class="nav-link dropdown-toggle"
+                    id="navbarDropdown"
+                    type="button"
+                    role="button"
+                    (click)="toggleDropdown()"
+                    [attr.aria-expanded]="isDropdownOpen"
+                    style="background: none; border: none; padding: 0;">
+                <i class="fas fa-user fa-fw"></i>
+            </button>
+            <ul class="dropdown-menu"
+                [class.show]="isDropdownOpen"
+                aria-labelledby="navbarDropdown">
+                <li><a class="dropdown-item" routerLink="my-profile">Manage Profile</a></li>
+                @if (canChangePassword) {
+                  <li><a class="dropdown-item" routerLink="users/change-password">Change Password</a></li>
+                }
+                <li><hr class="dropdown-divider" /></li>
+                <li><button class="dropdown-item" type="button" (click)="logout($event)" onclick="console.log('native click')">Logout</button></li>
+            </ul>
+        </li>
+    </ul>
+</nav>

@@ -8,7 +8,7 @@ Generate a reusable Angular form.
 - Angular 18 standalone
 - Reactive Forms
 - Signals
-- TailwindCSS
+- Bootstrap CSS
 
 # Steps
 

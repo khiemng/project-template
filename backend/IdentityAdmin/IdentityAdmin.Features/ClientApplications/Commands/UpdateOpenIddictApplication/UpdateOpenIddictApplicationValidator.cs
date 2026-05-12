@@ -1,0 +1,38 @@
+using FluentValidation;
+using IdentityAdmin.Features.ClientApplications.Support;
+
+namespace IdentityAdmin.Features.ClientApplications.Commands.UpdateOpenIddictApplication
+{
+    public class UpdateOpenIddictApplicationValidator : AbstractValidator<UpdateOpenIddictApplicationCommand>
+    {
+        public UpdateOpenIddictApplicationValidator()
+        {
+            RuleFor(x => x.Id)
+                .NotEmpty().WithMessage("Application id is required.");
+
+            RuleFor(x => x.ClientId)
+                .NotEmpty().WithMessage("Client id is required.")
+                .MaximumLength(200);
+
+            RuleFor(x => x.DisplayName)
+                .NotEmpty().WithMessage("Display name is required.")
+                .MaximumLength(200);
+
+            RuleFor(x => x.ConsentType)
+                .Must(value => OpenIddictApplicationConstants.AllowedConsentTypes.Contains(value, StringComparer.OrdinalIgnoreCase))
+                .WithMessage("Consent type is not supported.");
+
+            RuleForEach(x => x.RedirectUris)
+                .Must(OpenIddictRedirectUriValidator.IsValid)
+                .WithMessage("Redirect URIs must be absolute HTTPS URIs, except localhost HTTP URIs.");
+
+            RuleForEach(x => x.PostLogoutRedirectUris)
+                .Must(OpenIddictRedirectUriValidator.IsValid)
+                .WithMessage("Post logout redirect URIs must be absolute HTTPS URIs, except localhost HTTP URIs.");
+
+            RuleFor(x => x.Permissions)
+                .Must(permissions => permissions.Count > 0)
+                .WithMessage("At least one permission is required.");
+        }
+    }
+}

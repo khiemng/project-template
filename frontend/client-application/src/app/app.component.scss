@@ -1,0 +1,75 @@
+:host {
+	display: block;
+	min-height: 100vh;
+	background:
+		radial-gradient(circle at top left, rgba(214, 236, 255, 0.95), transparent 28%),
+		linear-gradient(180deg, #f6efe5 0%, #fffdf8 48%, #f2f7f1 100%);
+	color: #1f2933;
+}
+
+.remote-shell {
+	max-width: 1100px;
+	margin: 0 auto;
+	padding: 48px 20px 72px;
+}
+
+.remote-shell__header {
+	margin-bottom: 32px;
+}
+
+.remote-shell__eyebrow {
+	margin: 0 0 8px;
+	font-size: 0.85rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #9a4d28;
+}
+
+.remote-shell__header h1 {
+	margin: 0;
+	font-size: clamp(2.2rem, 4vw, 4rem);
+	line-height: 0.95;
+	font-weight: 800;
+}
+
+.remote-shell__lede {
+	max-width: 52rem;
+	margin: 16px 0 0;
+	font-size: 1.05rem;
+	line-height: 1.6;
+	color: #52606d;
+}
+
+.remote-shell__content {
+	display: block;
+}
+// #sidebar-wrapper {
+//   width: 250px;
+//   transition: margin 0.25s ease-out;
+// }
+
+// #wrapper.toggled #sidebar-wrapper {
+//   margin-left: -250px;
+// }
+
+
+// .rotate-90 {
+//   display: inline-block;
+//   transform: rotate(90deg);
+//   transition: transform 0.2s ease-in-out;
+// }
+
+// .level-1 {
+//   padding-left: 1rem; /* cấp cha */
+//   font-weight: bold;
+// }
+
+// .level-2 {
+//   padding-left: 2rem; /* con */
+// }
+
+// .level-3 {
+//   padding-left: 3rem; /* cháu */
+//   font-size: 0.9rem;
+// }
