@@ -3,8 +3,14 @@
 on:
   push:
     branches: [ development ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend-api.yml'
   pull_request:
     branches: [ development ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend-api.yml'
 
 env:
   DOTNET_VERSION: '9.0.x'

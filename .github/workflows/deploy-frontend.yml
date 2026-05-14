@@ -3,8 +3,14 @@ name: Mf-Host CI/CD Pipeline
 on:
   push:
     branches: [ development ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
   pull_request:
     branches: [ development ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
 
 defaults:
   run:
