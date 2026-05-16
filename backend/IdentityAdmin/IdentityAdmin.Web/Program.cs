@@ -89,7 +89,7 @@ internal class Program
                 options.Cookie.SameSite = SameSiteMode.None;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             });
-            // .AddNegotiate() removed — not supported on Linux (Azure App Service)
+            // .AddNegotiate() removed ï¿½ not supported on Linux (Azure App Service)
 
             var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
             if (corsOrigins.Length == 0)
@@ -142,8 +142,8 @@ internal class Program
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
-            app.UseRouting();
             app.UseCors();
+            app.UseRouting();
             app.UseAuthentication();
             app.UseAuthorization();
 

@@ -147,7 +147,7 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME" \
             --settings \
-              ASPNETCORE_ENVIRONMENT=Staging \
+              ASPNETCORE_ENVIRONMENT=Development \
               OpenIddict__Issuer="https://${AZURE_APP_NAME}.azurewebsites.net/" \
               ConnectionStrings__DefaultConnection="$DB_CONNECTION"
 
