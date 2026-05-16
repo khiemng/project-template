@@ -173,7 +173,7 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME" \
             --settings \
-              ASPNETCORE_ENVIRONMENT=Staging \
+              ASPNETCORE_ENVIRONMENT=Development \
               ApplyMigrations=false \
               ApplySeedData=false \
               ConnectionStrings__DefaultConnection="$DB_CONNECTION"
