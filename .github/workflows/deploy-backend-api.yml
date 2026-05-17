@@ -105,9 +105,6 @@ jobs:
             --project ${{ env.API_PROJECT }} \
             --startup-project ${{ env.API_PROJECT }}
 
-      - name: Build Docker image for IdentityAdmin.API
-        run: docker build -t ${{ github.repository }}-api:${{ github.sha }} -f ${{ env.API_DOCKERFILE }} backend/IdentityAdmin
-
       - name: Zip publish folder
         run: |
           cd $GITHUB_WORKSPACE
@@ -160,8 +157,6 @@ jobs:
             --name "$AZURE_APP_NAME" \
             --src-path publish.zip \
             --type zip
-
-          az webapp log tail --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_APP_NAME" --timeout 30 || true
 
       - name: Configure App Service settings
         env:
