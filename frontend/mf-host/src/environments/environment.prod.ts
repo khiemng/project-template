@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  identityServerUrl: '',
+  identityServerUrl: 'https://project-template-auth-dev.azurewebsites.net',
 };
