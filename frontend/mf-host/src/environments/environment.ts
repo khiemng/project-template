@@ -1,4 +1,4 @@
 export const environment = {
   production: false,
-  identityServerUrl: 'https://khiemng-identity-admin-auth-dev.azurewebsites.net',
+  identityServerUrl: 'https://project-template-auth-dev.azurewebsites.net',
 };
