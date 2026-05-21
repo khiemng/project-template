@@ -62,6 +62,7 @@ jobs:
         run: npm install -g vercel
 
       - name: Configure Vercel project root
+        working-directory: ${{ github.workspace }}
         run: |
           mkdir -p .vercel
           printf '{"projectId":"%s","orgId":"%s"}' \
@@ -71,12 +72,14 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
 
       - name: Build (local)
+        working-directory: ${{ github.workspace }}
         run: vercel build --token ${{ secrets.VERCEL_TOKEN }} --yes
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
       - name: Deploy to Vercel (Preview)
+        working-directory: ${{ github.workspace }}
         run: vercel deploy --prebuilt --token ${{ secrets.VERCEL_TOKEN }} --yes
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
