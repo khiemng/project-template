@@ -1,0 +1,95 @@
+<div class="row">
+  <div class="d-flex align-items-center justify-content-center mt-4">
+    <div class="card shadow-sm" style="width: 100%; max-width: 400px;">
+      <div class="card-header bg-white text-center">
+        <h5 class="mb-0">My Profile</h5>
+      </div>
+      <div class="card-body">
+        <div class="text-center mb-3">
+          <img
+            [src]="avatarPreview || avatarDisplayUrl || defaultAvatar"
+            class="rounded-circle mb-2"
+            alt="User Avatar"
+            style="width:120px;height:120px;object-fit:cover;"
+          >
+          @if (!avatarPreview && !avatarDisplayUrl) {
+            <div class="small text-muted">
+              Loading avatar...
+            </div>
+          }
+          <div>
+            <button type="button"
+                    class="btn btn-link p-0 text-primary text-decoration-underline cursor-pointer"
+                    (click)="triggerAvatarInput()"
+                    (keyup.enter)="triggerAvatarInput()"
+                    (keyup.space)="triggerAvatarInput()"
+                    style="background: none; border: none;">
+              Change avatar
+            </button>
+            <input #avatarInput type="file" class="d-none" accept="image/*" (change)="onAvatarSelected($event)">
+          </div>
+          @if (avatarPreview) {
+            <div class="mt-2">
+              <button class="btn btn-sm btn-success" (click)="uploadAvatar()" [disabled]="avatarUploading">
+                {{ avatarUploading ? 'Uploading...' : 'Upload' }}
+              </button>
+              <button class="btn btn-sm btn-secondary ms-2" (click)="cancelAvatar()" [disabled]="avatarUploading">Cancel</button>
+              @if (avatarError) {
+                <div class="text-danger small mt-1">{{ avatarError }}</div>
+              }
+            </div>
+          }
+          @if (avatarDisplayUrl && !avatarPreview) {
+            <div class="mt-2">
+              <button class="btn btn-sm btn-danger" (click)="deleteAvatar()" [disabled]="avatarUploading">
+                Delete Avatar
+              </button>
+            </div>
+          }
+        </div>
+        <form [formGroup]="profileForm" (ngSubmit)="updateProfile()">
+          <div class="mb-3">
+            <label class="form-label" for="userNameInput">Username</label>
+            <input id="userNameInput" type="text" class="form-control" formControlName="userName" readonly>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="firstNameInput">First name</label>
+            <input id="firstNameInput" type="text" class="form-control" formControlName="firstName">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="lastNameInput">Last name</label>
+            <input id="lastNameInput" type="text" class="form-control" formControlName="lastName">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="emailInput">Email</label>
+            <input id="emailInput"
+                   type="email"
+                   class="form-control"
+                   formControlName="email"
+                   [ngClass]="{
+                     'is-invalid': profileForm.get('email')?.invalid && (profileForm.get('email')?.touched || profileForm.get('email')?.dirty),
+                     'is-valid': profileForm.get('email')?.valid && (profileForm.get('email')?.touched || profileForm.get('email')?.dirty)
+                   }">
+            @if (profileForm.get('email')?.errors && (profileForm.get('email')?.touched || profileForm.get('email')?.dirty)) {
+              <div>
+                @if (profileForm.get('email')?.errors?.['required']) {
+                  <small class="text-danger">
+                    Email is required
+                  </small>
+                }
+                @if (profileForm.get('email')?.errors?.['email'] && !profileForm.get('email')?.errors?.['required']) {
+                  <small class="text-danger">
+                    Invalid email format
+                  </small>
+                }
+              </div>
+            }
+          </div>
+          <button type="submit" class="btn btn-primary w-100" [disabled]="profileForm.invalid || isSaving">
+            {{ isSaving ? 'Saving...' : 'Update Profile' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
