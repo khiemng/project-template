@@ -89,12 +89,12 @@ internal class Program
                 options.Cookie.SameSite = SameSiteMode.None;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             });
-            // .AddNegotiate() removed — not supported on Linux (Azure App Service)
+            // .AddNegotiate() removed ï¿½ not supported on Linux (Azure App Service)
 
             var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
             if (corsOrigins.Length == 0)
             {
-                Log.Warning("No CORS origins configured (Cors:AllowedOrigins). If you are running in Development, add http://localhost:4200 to appsettings.Development.json.");
+                Log.Warning("No CORS origins configured (Cors:AllowedOrigins). If you are running in Local, add http://localhost:4200 to appsettings.Local.json.");
             }
 
             builder.Services.AddCors(options =>
@@ -142,8 +142,8 @@ internal class Program
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
-            app.UseRouting();
             app.UseCors();
+            app.UseRouting();
             app.UseAuthentication();
             app.UseAuthorization();
 

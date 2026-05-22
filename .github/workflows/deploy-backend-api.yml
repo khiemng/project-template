@@ -2,9 +2,15 @@
 
 on:
   push:
-    branches: [ dev, main, 'release/*' ]
+    branches: [ development ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend-api.yml'
   pull_request:
-    branches: [ dev, main, 'release/*' ]
+    branches: [ development ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend-api.yml'
 
 env:
   DOTNET_VERSION: '9.0.x'
@@ -32,9 +38,9 @@ jobs:
       - name: Test
         run: dotnet test ${{ env.API_PROJECT }} --configuration Release --no-build --verbosity normal
 
-  deploy-dev:
+  deploy-development:
     needs: build-and-test
-    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/dev'
+    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/development'
     runs-on: ubuntu-latest
     environment: Development
     steps:
@@ -62,6 +68,20 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      - name: Validate required secrets
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
+        run: |
+          if [ -z "$AZURE_APP_NAME" ]; then
+            echo "::error::AZURE_PROJECT_TEMPLATE_API_DEV_NAME secret is not set for the Development environment."
+            exit 1
+          fi
+          if [ -z "$AZURE_RESOURCE_GROUP" ]; then
+            echo "::error::AZURE_RESOURCE_GROUP secret is not set for the Development environment."
+            exit 1
+          fi
+
       - name: Get DB_CONNECTION_DEV from GitHub secrets
         env:
           DB_CONNECTION: ${{ secrets.DB_CONNECTION_DEV }}
@@ -85,9 +105,6 @@ jobs:
             --project ${{ env.API_PROJECT }} \
             --startup-project ${{ env.API_PROJECT }}
 
-      - name: Build Docker image for IdentityAdmin.API
-        run: docker build -t ${{ github.repository }}-api:${{ github.sha }} -f ${{ env.API_DOCKERFILE }} .
-
       - name: Zip publish folder
         run: |
           cd $GITHUB_WORKSPACE
@@ -111,7 +128,7 @@ jobs:
 
       - name: Validate target App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp show \
@@ -122,7 +139,7 @@ jobs:
 
       - name: Validate SCM access
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deployment list-publishing-profiles \
@@ -132,7 +149,7 @@ jobs:
 
       - name: Deploy API to Azure App Service
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
         run: |
           az webapp deploy \
@@ -141,11 +158,9 @@ jobs:
             --src-path publish.zip \
             --type zip
 
-          az webapp log tail --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_APP_NAME" --timeout 30 || true
-
       - name: Configure App Service settings
         env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
@@ -153,136 +168,7 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME" \
             --settings \
-              ASPNETCORE_ENVIRONMENT=Staging \
-              ApplyMigrations=false \
-              ApplySeedData=false \
-              ConnectionStrings__DefaultConnection="$DB_CONNECTION"
-
-  deploy-production:
-    needs: build-and-test
-    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: Production
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Restore API dependencies
-        run: dotnet restore ${{ env.API_PROJECT }}
-
-      - name: Publish
-        run: dotnet publish ${{ env.API_PROJECT }} --configuration Release --output ./publish --no-restore
-
-      - name: Install dotnet-ef
-        run: |
-          dotnet tool install --global dotnet-ef
-          echo "${HOME}/.dotnet/tools" >> $GITHUB_PATH
-
-      - name: Azure Login (service principal)
-        uses: azure/login@v1
-        with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
-
-      - name: Get DB_CONNECTION_PRODUCTION from GitHub secrets
-        env:
-          DB_CONNECTION: ${{ secrets.DB_CONNECTION_PRODUCTION }}
-        run: |
-          if [ -z "$DB_CONNECTION" ]; then
-            echo "::error::DB_CONNECTION_PRODUCTION secret is not set for the Production environment."
-            exit 1
-          fi
-          echo "::add-mask::$DB_CONNECTION"
-          echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
-
-      - name: Build API project (required for dotnet-ef)
-        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
-
-      - name: Apply EF Core migrations
-        env:
-          ConnectionStrings__DefaultConnection: ${{ env.DB_CONNECTION }}
-          ASPNETCORE_ENVIRONMENT: Production
-        run: |
-          dotnet ef database update --configuration Release \
-            --project ${{ env.API_PROJECT }} \
-            --startup-project ${{ env.API_PROJECT }}
-
-      - name: Build Docker image for IdentityAdmin.API
-        run: docker build -t ${{ github.repository }}-api:${{ github.sha }} -f ${{ env.API_DOCKERFILE }} .
-
-      - name: Build Docker image for IdentityAdmin.Web
-        run: docker build -t ${{ github.repository }}-web:${{ github.sha }} -f ${{ env.WEB_DOCKERFILE }} .
-
-      - name: Zip publish folder
-        run: |
-          cd $GITHUB_WORKSPACE
-          if [ -d "./publish" ]; then
-            (cd publish && zip -r ../publish.zip .)
-          else
-            echo "publish folder not found"
-            exit 1
-          fi
-
-      - name: Ensure subscription is set (optional)
-        env:
-          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-        run: |
-          if [ -n "${AZURE_SUBSCRIPTION_ID}" ]; then
-            echo "Setting Azure subscription to ${AZURE_SUBSCRIPTION_ID}"
-            az account set --subscription "${AZURE_SUBSCRIPTION_ID}" || az account show
-          else
-            echo "AZURE_SUBSCRIPTION_ID not set, skipping subscription selection"
-          fi
-
-      - name: Validate target App Service
-        env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
-          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
-        run: |
-          az webapp show \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_APP_NAME" \
-            --query "{name:name,kind:kind,state:state,host:defaultHostName}" \
-            -o table
-
-      - name: Validate SCM access
-        env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
-          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
-        run: |
-          az webapp deployment list-publishing-profiles \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_APP_NAME" \
-            -o none
-
-      - name: Deploy API to Azure App Service
-        env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
-          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
-        run: |
-          az webapp deploy \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_APP_NAME" \
-            --src-path publish.zip \
-            --type zip
-
-          az webapp log tail --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_APP_NAME" --timeout 30 || true
-
-      - name: Configure App Service settings
-        env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_IDENTITYADMIN_API_WEBAPP_NAME }}
-          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
-          DB_CONNECTION: ${{ env.DB_CONNECTION }}
-        run: |
-          az webapp config appsettings set \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_APP_NAME" \
-            --settings \
-              ASPNETCORE_ENVIRONMENT=Production \
+              ASPNETCORE_ENVIRONMENT=Development \
               ApplyMigrations=false \
               ApplySeedData=false \
               ConnectionStrings__DefaultConnection="$DB_CONNECTION"

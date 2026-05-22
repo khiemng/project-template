@@ -10,6 +10,13 @@
                 public const string Write = "System.UserManagement.Write";
                 public const string Delete = "System.UserManagement.Delete";
             }
+
+            public static class ApplicationManagement
+            {
+                public const string Read = "System.ClientAppsManagement.Read";
+                public const string Write = "System.ClientAppsManagement.Write";
+                public const string Delete = "System.ClientAppsManagement.Delete";
+            }
         }
     }
 }

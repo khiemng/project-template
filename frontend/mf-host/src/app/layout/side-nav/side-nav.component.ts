@@ -8,6 +8,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { PermissionCollection } from '../../shared/consts/service-apps.const';
 import { AlertPayload } from '@khiemng/mf-alert-contract';
 import HostAlertBus  from '../../services/host-alert-bus';
+import { mapIdentityClaims } from '../../core/auth/identity-claims';
 
 // Add a type declaration for bootstrap.Collapse
 declare let bootstrap: {
@@ -34,6 +35,7 @@ export class SideNavComponent implements OnInit, AfterViewInit, OnDestroy {
   
   isCollapsed = false;
   isCollapsedLayouts = false;
+  isCollapsedApplications = false;
   isCollapsedPages = false;
   isCollapsedAuth = false;
   isCollapsedError = false;
@@ -43,6 +45,7 @@ export class SideNavComponent implements OnInit, AfterViewInit, OnDestroy {
   isAuthenticated = false;
   alertMessage: string | null = null;
   canShowUserManagement?: boolean;
+  canShowClientApplications?: boolean;
   alertType: string | null = null;
   alert?: AlertPayload;
 
@@ -59,13 +62,13 @@ export class SideNavComponent implements OnInit, AfterViewInit, OnDestroy {
     document.body.classList.toggle('sb-sidenav-toggled', collapsed);
     // Initialize synchronously then react to auth events
     this.isAuthenticated = this.oauthService.hasValidAccessToken();
-    this.userData = this.oauthService.getIdentityClaims() as UserDataResponse | undefined;
+    this.userData = mapIdentityClaims(this.oauthService.getIdentityClaims());
 
     this.oauthService.events
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         this.isAuthenticated = this.oauthService.hasValidAccessToken();
-        this.userData = this.oauthService.getIdentityClaims() as UserDataResponse | undefined;
+        this.userData = mapIdentityClaims(this.oauthService.getIdentityClaims());
       });
 
     HostAlertBus.alerts$
@@ -99,6 +102,9 @@ export class SideNavComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'pages':
         this.isCollapsedPages = !this.isCollapsedPages;
         break;
+      case 'applications':
+        this.isCollapsedApplications = !this.isCollapsedApplications;
+        break;
       case 'auth':
         this.isCollapsedAuth = !this.isCollapsedAuth;
         break;
@@ -114,11 +120,14 @@ export class SideNavComponent implements OnInit, AfterViewInit, OnDestroy {
     const updatePermission = () => {
       if (!this.oauthService.hasValidAccessToken()) {
         this.canShowUserManagement = false;
+        this.canShowClientApplications = false;
         return;
       }
-      const userData = this.oauthService.getIdentityClaims() as (UserDataResponse | null);
+      const userData = mapIdentityClaims(this.oauthService.getIdentityClaims());
       this.canShowUserManagement =
         userData?.permissions?.includes(PermissionCollection.SYSTEM_USER_MANAGEMENT_READ) ?? false;
+      this.canShowClientApplications =
+        userData?.permissions?.some(permission => PermissionCollection.CLIENT_APPLICATIONS.includes(permission)) ?? false;
     };
 
     updatePermission();
@@ -134,6 +143,10 @@ export class SideNavComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get pagesCollapseState() {
     return this.isCollapsedPages ? 'expanded' : 'collapsed';
+  }
+
+  get applicationsCollapseState() {
+    return this.isCollapsedApplications ? 'expanded' : 'collapsed';
   }
 
   get authCollapseState() {

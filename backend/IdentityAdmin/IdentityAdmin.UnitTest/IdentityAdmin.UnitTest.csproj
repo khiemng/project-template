@@ -17,6 +17,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="FluentAssertions" Version="8.8.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.11" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.13" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
     <PackageReference Include="Moq" Version="4.20.72" />
@@ -28,6 +29,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\IdentityAdmin.API\IdentityAdmin.API.csproj" />
     <ProjectReference Include="..\IdentityAdmin.Domain\IdentityAdmin.Domain.csproj" />
     <ProjectReference Include="..\IdentityAdmin.Features\IdentityAdmin.Features.csproj" />
     <ProjectReference Include="..\IdentityAdmin.Infrastructure\IdentityAdmin.Infrastructure.csproj" />

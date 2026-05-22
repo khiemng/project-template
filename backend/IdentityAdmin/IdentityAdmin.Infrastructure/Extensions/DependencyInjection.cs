@@ -5,6 +5,7 @@ using IdentityAdmin.SharedKernel.Contexts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using OpenIddict.Abstractions;
 using System.Reflection;
 
 namespace IdentityAdmin.Infrastructure.Extensions
@@ -31,6 +32,13 @@ namespace IdentityAdmin.Infrastructure.Extensions
             );
 
             services.AddScoped<IIdentityAdminDbContext, IdentityAdminDbContext>();
+
+            services.AddOpenIddict()
+                .AddCore(options =>
+                {
+                    options.UseEntityFrameworkCore()
+                        .UseDbContext<IdentityAdminDbContext>();
+                });
 
             services.AddScoped<IEmailService, EmailService>();
 

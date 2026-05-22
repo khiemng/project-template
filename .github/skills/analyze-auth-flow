@@ -1,0 +1,26 @@
+# Skill: Analyze Authentication Flow
+
+Goal:
+Analyze authentication and authorization flow.
+
+# Analyze
+
+- OIDC configuration
+- Redirect URIs
+- Token handling
+- Cookie security
+- CORS configuration
+- Session management
+
+# Validate
+
+- Secure defaults
+- Proper token validation
+- Role/policy mapping
+- Refresh token handling
+
+# Output
+
+1. Architecture summary
+2. Security risks
+3. Suggested improvements
