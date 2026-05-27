@@ -6,7 +6,7 @@ using System.Security.Claims;
 namespace IdentityAdmin.API.Attributes
 {
     [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class, AllowMultiple = true)]
-    public class RbacAuthorizeAttribute : Attribute, IAuthorizationFilter
+    public class RbacAuthorizeAttribute : Attribute, IAsyncAuthorizationFilter
     {
         private readonly string[] _requiredPermissions;
 
@@ -15,7 +15,7 @@ namespace IdentityAdmin.API.Attributes
             _requiredPermissions = requiredPermissions ?? Array.Empty<string>();
         }
 
-        public void OnAuthorization(AuthorizationFilterContext context)
+        public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
         {
             var user = context.HttpContext.User;
             if (!user.Identity?.IsAuthenticated ?? true)
@@ -44,9 +44,7 @@ namespace IdentityAdmin.API.Attributes
                 return;
             }
 
-            var permissionsTask = permissionService.GetUserPermissionsAsync(userGuid);
-            permissionsTask.Wait();
-            var userPermissions = permissionsTask.Result;
+            var userPermissions = await permissionService.GetUserPermissionsAsync(userGuid);
 
             bool hasAccess = _requiredPermissions.Any(rp => userPermissions.Contains(rp));
 

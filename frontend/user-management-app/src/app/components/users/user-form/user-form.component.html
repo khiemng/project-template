@@ -1,0 +1,253 @@
+<div class="container-fluid px-3 px-lg-4 py-4">
+  <div class="card shadow-sm">
+    <div class="card-header px-4 py-3">
+      <h2 class="h3 mb-0">{{ userId ? "Edit User" : "Add User" }}</h2>
+    </div>
+    <div class="card-body p-4">
+      <form [formGroup]="userForm" (ngSubmit)="submit()">
+        <ul class="nav nav-tabs mb-3" id="userFormTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button
+              class="nav-link active"
+              id="info-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#info"
+              type="button"
+              role="tab"
+              aria-controls="info"
+              aria-selected="true"
+            >
+              User Information
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button
+              class="nav-link"
+              id="other-tab"
+              data-bs-toggle="tab"
+              data-bs-target="#other"
+              type="button"
+              role="tab"
+              aria-controls="other"
+              aria-selected="false"
+            >
+              Roles
+            </button>
+          </li>
+        </ul>
+        <div class="tab-content" id="userFormTabsContent">
+          <div
+            class="tab-pane fade show active"
+            id="info"
+            role="tabpanel"
+            aria-labelledby="info-tab"
+          >
+            <div class="border-bottom pb-3 mb-4">
+              <h3 class="h6 mb-1">User Information</h3>
+              <p class="text-muted mb-0">Update the basic profile fields for this account.</p>
+            </div>
+            <div class="mb-3">
+              <label for="userName" class="form-label">Username</label>
+              <input
+                id="userName"
+                type="text"
+                class="form-control"
+                formControlName="userName"
+                [readonly]="userId"
+              />
+              @if (userForm.get('userName')?.invalid &&
+              userForm.get('userName')?.touched) {
+              <div class="text-danger">Username is required</div>
+              }
+            </div>
+            <div class="mb-3">
+              <label for="email" class="form-label">Email</label>
+              <input
+                id="email"
+                type="email"
+                class="form-control"
+                formControlName="email"
+              />
+              @if (userForm.get('email')?.invalid && userForm.get('email')?.touched)
+              {
+              <div class="text-danger">Invalid email</div>
+              }
+            </div>
+            <div class="mb-3">
+              <label for="firstName" class="form-label">First name</label>
+              <input
+                id="firstName"
+                type="text"
+                class="form-control"
+                formControlName="firstName"
+              />
+            </div>
+            <div class="mb-0">
+              <label for="lastName" class="form-label">Last name</label>
+              <input
+                id="lastName"
+                type="text"
+                class="form-control"
+                formControlName="lastName"
+              />
+            </div>
+          </div>
+          <div
+            class="tab-pane fade"
+            id="other"
+            role="tabpanel"
+            aria-labelledby="other-tab"
+          >
+            <div class="border-bottom pb-3 mb-4">
+              <h3 class="h6 mb-1">Role Assignment</h3>
+              <p class="text-muted mb-0">Assign roles and inspect the permission tree for the selected account.</p>
+            </div>
+            <div class="row">
+              <div class="col-md-6 col-lg-5">
+                <span class="form-label fw-bold mb-2 d-block">Assign Role(s)</span>
+
+                @if (roleTree.length === 0) {
+                <small class="text-muted">No roles available.</small>
+                }
+
+                <ng-template #renderNode let-node let-depth="depth">
+                  <div
+                    class="d-flex align-items-center mb-1"
+                    [style.marginLeft.px]="(depth - 1) * 20"
+                  >
+                    @if (node.children && node.children.length > 0 && depth < 3) {
+                    <button
+                      type="button"
+                      class="btn btn-link p-0 me-2"
+                      (click)="toggleExpand(node)"
+                      aria-label="Expand or collapse"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="1em"
+                        height="1em"
+                        fill="currentColor"
+                        [class.rotate]="isExpanded(node)"
+                        viewBox="0 0 16 16"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          d="M6.854 4.146a.5.5 0 1 0-.708.708L8.293 7.5 6.146 9.646a.5.5 0 1 0 .708.708l2.5-2.5a.5.5 0 0 0 0-.708l-2.5-2.5z"
+                        />
+                      </svg>
+                    </button>
+                    } @else {
+                    <span class="me-3"></span>
+                    }
+
+                    @if (isRole(node)) {
+                      <input
+                        type="checkbox"
+                        class="form-check-input me-2"
+                        [checked]="isRoleAssigned(node)"
+                        (change)="toggleRole(node)"
+                      />
+                    }
+
+                    @if (depth === 3 && isRole(node)) {
+                      <button
+                        type="button"
+                        class="btn btn-link p-0 text-primary text-decoration-none"
+                        style="cursor:pointer"
+                        (click)="openPermissionModal(node)"
+                        (keydown.enter)="openPermissionModal(node)"
+                        (keydown.space)="openPermissionModal(node)"
+                        [attr.aria-label]="'View permissions for ' + node.name"
+                      >
+                        {{ node.name }}
+                      </button>
+                    } @else {
+                      <span>{{ node.name }}</span>
+                    }
+                  </div>
+
+                  @if (node.children && node.children.length > 0 && isExpanded(node) && depth < 3) {
+                    @for (child of node.children; track child.id) {
+                      <ng-container
+                        *ngTemplateOutlet="
+                          renderNode;
+                          context: { $implicit: child, depth: depth + 1 }
+                        "
+                      >
+                      </ng-container>
+                    }
+                  }
+                </ng-template>
+
+                <div>
+                  @for (group of roleTree; track group.id) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      renderNode;
+                      context: { $implicit: group, depth: 1 }
+                    "
+                  >
+                  </ng-container>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex flex-column flex-sm-row gap-2 mt-4">
+          <button type="submit" class="btn btn-primary">
+            {{ userId ? "Update" : "Create" }}
+          </button>
+          <a routerLink="/users" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div
+  class="modal fade"
+  id="permissionModal"
+  tabindex="-1"
+  aria-labelledby="permissionModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="permissionModalLabel">
+          Permission details for: {{ selectedRole?.name }}
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-striped table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (perm of selectedRole?.children; track perm.id) {
+            <tr>
+              <td>{{ perm.name }}</td>
+              <td>{{ perm.description }}</td>
+            </tr>
+            } @empty {
+            <tr>
+              <td colspan="2" class="text-center text-muted">No permissions</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

@@ -16,6 +16,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
+using System.Security.Claims;
 
 namespace IdentityAdmin.API.Controllers
 {
@@ -28,17 +29,20 @@ namespace IdentityAdmin.API.Controllers
         private readonly IMediator _mediator;
         private readonly IUserAvatarService _avatarService;
         private readonly ILogger<UsersController> _logger;
+        private readonly IUserPermissionService _permissionService;
 
         public UsersController(
             IMediator mediator,
             IWebHostEnvironment env,
             IUserAvatarService avatarService,
-            ILogger<UsersController> logger)
+            ILogger<UsersController> logger,
+            IUserPermissionService permissionService)
         {
             _mediator = mediator;
             _env = env;
             _avatarService = avatarService;
             _logger = logger;
+            _permissionService = permissionService;
         }
 
         [HttpGet]
@@ -100,16 +104,23 @@ namespace IdentityAdmin.API.Controllers
         }
 
         [HttpPut("{id}/profile")]
-        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileCommand command)
+        public async Task<IActionResult> UpdateProfile(string id, [FromBody] UpdateProfileCommand command)
         {
-            var result = await _mediator.Send(command); 
-            
+            if (!await IsOwnerOrAdmin(id))
+                return Forbid();
+
+            command.Id = id;
+            var result = await _mediator.Send(command);
+
             return Ok(result);
         }
 
         [HttpGet("{id}/profile")]
         public async Task<IActionResult> GetProfile(string id)
         {
+            if (!await IsOwnerOrAdmin(id))
+                return Forbid();
+
             var result = await _mediator.Send(new GetUserProfileQuery
             {
                 Id = id
@@ -122,6 +133,8 @@ namespace IdentityAdmin.API.Controllers
         [RequestSizeLimit(5_000_000)]
         public async Task<IActionResult> UploadAvatar(string id, IFormFile file)
         {
+            if (!await IsOwnerOrAdmin(id))
+                return Forbid();
             var uploadResult = await _avatarService.UploadAvatarAsync(id, file);
             if (!uploadResult.Success)
                 return BadRequest(uploadResult.Error);
@@ -158,6 +171,8 @@ namespace IdentityAdmin.API.Controllers
         [HttpGet("{id}/avatar")]
         public async Task<IActionResult> GetUserAvatar(string id)
         {
+            if (!await IsOwnerOrAdmin(id))
+                return Forbid();
             var result = await _mediator.Send(new GetUserByIdQuery
             {
                 UserId = new Guid(id)
@@ -178,6 +193,8 @@ namespace IdentityAdmin.API.Controllers
         [HttpDelete("{id}/avatar")]
         public async Task<IActionResult> DeleteAvatar(string id)
         {
+            if (!await IsOwnerOrAdmin(id))
+                return Forbid();
             var userResult = await _mediator.Send(new GetUserByIdQuery { UserId = new Guid(id) });
 
             if (!userResult.Success || userResult.Data == null || string.IsNullOrWhiteSpace(userResult.Data.AvatarUrl))
@@ -204,8 +221,12 @@ namespace IdentityAdmin.API.Controllers
         }
 
         [HttpPost("{id}/change-password")]
-        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordCommand command)
+        public async Task<IActionResult> ChangePassword(string id, [FromBody] ChangePasswordCommand command)
         {
+            if (!await IsOwnerOrAdmin(id))
+                return Forbid();
+
+            command.UserId = id;
             var result = await _mediator.Send(command);
 
             if (!result.Succeeded)
@@ -215,7 +236,10 @@ namespace IdentityAdmin.API.Controllers
         }
 
         [HttpPost("create-without-password")]
-        [AllowAnonymous]
+        [RbacAuthorize([
+            PermissionKeys.IdentityAdmin.UserManagement.Write,
+            PermissionKeys.IdentityAdmin.UserManagement.Delete,
+        ])]
         public async Task<IActionResult> CreateWithoutPassword([FromBody] AddUserRequest request)
         {
             var command = new AddUserCommand
@@ -247,6 +271,23 @@ namespace IdentityAdmin.API.Controllers
             });
 
             return Ok(result);
+        }
+
+        private async Task<bool> IsOwnerOrAdmin(string resourceUserId)
+        {
+            var callerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(callerId))
+                return false;
+
+            if (string.Equals(callerId, resourceUserId, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (!Guid.TryParse(callerId, out var callerGuid))
+                return false;
+
+            var permissions = await _permissionService.GetUserPermissionsAsync(callerGuid);
+            return permissions.Contains(PermissionKeys.IdentityAdmin.UserManagement.Write)
+                || permissions.Contains(PermissionKeys.IdentityAdmin.UserManagement.Delete);
         }
     }
 }

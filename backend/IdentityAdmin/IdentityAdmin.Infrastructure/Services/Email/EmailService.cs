@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -9,15 +10,17 @@ namespace IdentityAdmin.Infrastructure.Services.Email
     {
         private readonly MailerSendSettings _settings;
         private readonly HttpClient _httpClient;
+        private readonly ILogger<EmailService> _logger;
 
-        public EmailService(IOptions<MailerSendSettings> options, HttpClient? httpClient = null)
+        public EmailService(IOptions<MailerSendSettings> options, ILogger<EmailService> logger, HttpClient? httpClient = null)
         {
             var handler = new HttpClientHandler
             {
-                UseProxy = false // Disable any system proxy
+                UseProxy = false
             };
 
             _settings = options.Value;
+            _logger = logger;
             _httpClient = httpClient ?? new HttpClient(handler);
         }
 
@@ -40,8 +43,7 @@ namespace IdentityAdmin.Infrastructure.Services.Email
             httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
 
             var response = await _httpClient.SendAsync(httpRequest);
-            var responseBody = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"MailerSend Response: {response.StatusCode} - {responseBody}");
+            _logger.LogDebug("MailerSend response status: {StatusCode}", response.StatusCode);
             response.EnsureSuccessStatusCode();
         }
     }

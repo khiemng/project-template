@@ -23,10 +23,10 @@ namespace IdentityAdmin.Features.Users.Commands.GeneratePassword
                 user = await _userManager.FindByEmailAsync(request.EmailOrUsername);
 
             if (user == null)
-                throw new Exception(AppStrings.Errors.UserNotFound);
+                return Result<string>.Fail(AppStrings.Errors.UserNotFound);
 
             var result = await _userManager.GeneratePasswordResetTokenAsync(user);
-            
+
             return Result<string>.Ok(result);
         }
     }

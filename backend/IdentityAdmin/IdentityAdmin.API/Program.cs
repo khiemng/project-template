@@ -139,36 +139,6 @@ builder.Services.AddAuthentication(options =>
     };
 
     options.RequireHttpsMetadata = requireHttpsMetadata;
-
-    options.Events = new JwtBearerEvents
-    {
-        OnMessageReceived = ctx =>
-        {
-            var tokenHeader = ctx.Request.Headers["Authorization"].ToString();
-            if (!string.IsNullOrEmpty(tokenHeader) && tokenHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-            {
-                var token = tokenHeader["Bearer ".Length..];
-                Console.WriteLine("Raw access token received: " + token);
-            }
-            return Task.CompletedTask;
-        },
-        OnTokenValidated = ctx =>
-        {
-            var claims = ctx.Principal?.Claims;
-            if (claims != null)
-            {
-                Console.WriteLine("Token validated successfully. Claims:");
-                foreach (var c in claims)
-                    Console.WriteLine($"{c.Type} = {c.Value}");
-            }
-            return Task.CompletedTask;
-        },
-        OnAuthenticationFailed = ctx =>
-        {
-            Console.WriteLine("Token validation failed: " + ctx.Exception);
-            return Task.CompletedTask;
-        }
-    };
 });
 
 builder.Services.AddCors(options =>
@@ -187,24 +157,16 @@ builder.Services.Configure<IdentityServerOptions>(
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-var enableSwagger = builder.Configuration.GetValue<bool>("EnableSwagger", false) || app.Environment.IsDevelopment();
-
-if (enableSwagger)
+if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI(options =>
     {
-        // optional: set default route prefix or UI settings
         options.RoutePrefix = "swagger";
         options.SwaggerEndpoint("/swagger/v1/swagger.json", "IdentityAdmin API v1");
     });
-}
 
-// Redirect root (/) to Swagger UI when Swagger is enabled.
-// Place this BEFORE UseStaticFiles to ensure it takes precedence.
-if (enableSwagger)
-{
     app.Use(async (context, next) =>
     {
         if (context.Request.Path == "/" || string.Equals(context.Request.Path, string.Empty, StringComparison.Ordinal))

@@ -8,6 +8,7 @@ using IdentityAdmin.SharedKernel.Constants;
 using IdentityAdmin.Web.Dtos;
 using IdentityAdmin.Web.Models;
 using IdentityAdmin.Web.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using MediatR;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
@@ -185,6 +186,7 @@ namespace IdentityAdmin.Web.Controllers
         [HttpPost(AppStrings.Routes.Login)]
         //[HttpPost(AppStrings.Routes.LoginAlt)]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("login")]
         public async Task<IActionResult> Login(string identifier, string password, string returnUrl)
         {
             ViewData["ReturnUrl"] = returnUrl;
@@ -349,6 +351,7 @@ namespace IdentityAdmin.Web.Controllers
 
         [HttpPost(AppStrings.Routes.RequestResetPassword)]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("password-reset")]
         public async Task<IActionResult> RequestResetPassword(ResetPasswordViewModel model)
         {
             if (string.IsNullOrWhiteSpace(model.Email))
@@ -453,7 +456,7 @@ namespace IdentityAdmin.Web.Controllers
 
             // 3. Resolve the post-logout redirect URI from the trusted DB record.
             //    The client-supplied post_logout_redirect_uri is used only for matching,
-            //    never used as the raw redirect target — prevents open redirect attacks.
+            //    never used as the raw redirect target ï¿½ prevents open redirect attacks.
             var redirectUri = await _redirectService.GetValidRedirectUriAsync(client_id ?? string.Empty);
 
             _logger.LogInformation(
@@ -468,7 +471,7 @@ namespace IdentityAdmin.Web.Controllers
 
         /// <summary>
         /// Revokes all active tokens and authorizations for the given subject (userId).
-        /// Uses OpenIddict managers directly — safe to call from any endpoint.
+        /// Uses OpenIddict managers directly ï¿½ safe to call from any endpoint.
         /// </summary>
         private async Task RevokeUserTokensAsync(string subject)
         {
