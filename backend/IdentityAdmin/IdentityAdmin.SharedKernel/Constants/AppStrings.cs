@@ -60,6 +60,7 @@
             public const string ApiScope = "OpenIddict:ApiScope";
             public const string AllowedReturnUrlPrefixes = "OpenIddict:AllowedReturnUrlPrefixes";
             public const string ShellApp = "Frontends:ShellApp";
+            public const string ShellAppResetPassword = "Frontends:ShellAppResetPassword";
         }
 
         public static class Routes
