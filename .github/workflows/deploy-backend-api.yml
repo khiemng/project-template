@@ -25,20 +25,44 @@ jobs:
       api_changed: ${{ steps.scope.outputs.api_changed }}
       db_changed: ${{ steps.scope.outputs.db_changed }}
     steps:
-      - name: Download CI metadata
-        uses: actions/download-artifact@v4
+      - name: Checkout workflow run commit
+        uses: actions/checkout@v4
         with:
-          name: backend-ci-metadata
-          path: metadata
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 2
 
-      - name: Parse CI metadata
+      - name: Detect API deployment scope
         id: scope
         shell: bash
         run: |
-          source metadata/backend-ci-metadata.env
+          set -euo pipefail
+
+          db_changed=false
+          api_changed=false
+
+          if git rev-parse HEAD^ >/dev/null 2>&1; then
+            changed_files="$(git diff --name-only HEAD^ HEAD)"
+          else
+            changed_files="$(git ls-tree -r --name-only HEAD)"
+          fi
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+
+            case "$file" in
+              backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
+                db_changed=true
+                continue
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.API/*)
+                api_changed=true
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*|backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
+                api_changed=true
+                ;;
+            esac
+          done <<< "$changed_files"
+
           echo "api_changed=$api_changed" >> "$GITHUB_OUTPUT"
           echo "db_changed=$db_changed" >> "$GITHUB_OUTPUT"
 

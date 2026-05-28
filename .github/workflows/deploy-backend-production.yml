@@ -53,29 +53,58 @@ jobs:
             echo "run_id=${{ github.event.workflow_run.id }}" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Download CI metadata
-        uses: actions/download-artifact@v4
+      - name: Checkout workflow run commit
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/checkout@v4
         with:
-          name: backend-ci-metadata
-          path: metadata
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ steps.runid.outputs.run_id }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 2
 
       - name: Parse deployment scope
         id: scope
         shell: bash
         run: |
           set -euo pipefail
-          source metadata/backend-ci-metadata.env
 
-          db_out="$db_changed"
-          api_out="$api_changed"
-          web_out="$web_changed"
+          db_out=false
+          api_out=false
+          web_out=false
+
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            if git rev-parse HEAD^ >/dev/null 2>&1; then
+              changed_files="$(git diff --name-only HEAD^ HEAD)"
+            else
+              changed_files="$(git ls-tree -r --name-only HEAD)"
+            fi
+
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+
+              case "$file" in
+                backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
+                  db_out=true
+                  continue
+                  ;;
+                backend/IdentityAdmin/IdentityAdmin.API/*)
+                  api_out=true
+                  ;;
+                backend/IdentityAdmin/IdentityAdmin.Web/*)
+                  web_out=true
+                  ;;
+                backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*|backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
+                  api_out=true
+                  web_out=true
+                  ;;
+              esac
+            done <<< "$changed_files"
+          fi
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             case "${{ inputs.target }}" in
               all)
+                db_out=true
+                api_out=true
+                web_out=true
                 ;;
               db)
                 db_out=true
