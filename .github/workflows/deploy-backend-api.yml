@@ -1,70 +1,64 @@
 ﻿name: Deploy IdentityAdmin.API Pipeline
 
 on:
-  push:
+  workflow_run:
+    workflows: [ Backend CI Pipeline ]
+    types: [ completed ]
     branches: [ development ]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/deploy-backend-api.yml'
-  pull_request:
-    branches: [ development ]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/deploy-backend-api.yml'
+
+concurrency:
+  group: deploy-backend-api-development-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+  contents: read
 
 env:
-  DOTNET_VERSION: '9.0.x'
-  API_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.API/IdentityAdmin.API.csproj'
-  API_DOCKERFILE: 'backend/IdentityAdmin/IdentityAdmin.API/Dockerfile'
+  AZURE_CORE_OUTPUT: 'none'
 
 jobs:
-  build-and-test:
+  resolve-scope:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    outputs:
+      api_changed: ${{ steps.scope.outputs.api_changed }}
+      db_changed: ${{ steps.scope.outputs.db_changed }}
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Download CI metadata
+        uses: actions/download-artifact@v4
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          name: backend-ci-metadata
+          path: metadata
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Restore dependencies
-        run: dotnet restore ${{ env.API_PROJECT }}
-
-      - name: Build
-        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
-
-      - name: Test
-        run: dotnet test ${{ env.API_PROJECT }} --configuration Release --no-build --verbosity normal
+      - name: Parse CI metadata
+        id: scope
+        shell: bash
+        run: |
+          source metadata/backend-ci-metadata.env
+          echo "api_changed=$api_changed" >> "$GITHUB_OUTPUT"
+          echo "db_changed=$db_changed" >> "$GITHUB_OUTPUT"
 
   deploy-development:
-    needs: build-and-test
-    if: needs.build-and-test.result == 'success' && github.ref == 'refs/heads/development'
+    needs: resolve-scope
+    if: needs.resolve-scope.outputs.api_changed == 'true'
     runs-on: ubuntu-latest
     environment: Development
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Download API artifact
+        uses: actions/download-artifact@v4
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Restore API dependencies
-        run: dotnet restore ${{ env.API_PROJECT }}
-
-      - name: Publish
-        run: dotnet publish ${{ env.API_PROJECT }} --configuration Release --output ./publish --no-restore
-
-      - name: Install dotnet-ef
-        run: |
-          dotnet tool install --global dotnet-ef
-          echo "${HOME}/.dotnet/tools" >> $GITHUB_PATH
+          name: identityadmin-api-package
+          path: .
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
 
       - name: Azure Login (service principal)
-        uses: azure/login@v1
+        uses: azure/login@v3
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
@@ -93,37 +87,29 @@ jobs:
           echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
-      - name: Build API project (required for dotnet-ef)
-        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
+      - name: Download DB migration artifact
+        if: needs.resolve-scope.outputs.db_changed == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: identityadmin-db-migration
+          path: migration
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Apply EF Core migrations
-        env:
-          ConnectionStrings__DefaultConnection: ${{ env.DB_CONNECTION }}
-          ASPNETCORE_ENVIRONMENT: Development
-        run: |
-          dotnet ef database update --configuration Release \
-            --project ${{ env.API_PROJECT }} \
-            --startup-project ${{ env.API_PROJECT }}
-
-      - name: Zip publish folder
-        run: |
-          cd $GITHUB_WORKSPACE
-          if [ -d "./publish" ]; then
-            (cd publish && zip -r ../publish.zip .)
-          else
-            echo "publish folder not found"
-            exit 1
-          fi
+      - name: Apply DB migration script
+        if: needs.resolve-scope.outputs.db_changed == 'true'
+        uses: azure/sql-action@v2.3
+        with:
+          connection-string: ${{ secrets.DB_CONNECTION_DEV }}
+          path: migration/identityadmin.sql
 
       - name: Ensure subscription is set (optional)
         env:
           AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
         run: |
           if [ -n "${AZURE_SUBSCRIPTION_ID}" ]; then
-            echo "Setting Azure subscription to ${AZURE_SUBSCRIPTION_ID}"
-            az account set --subscription "${AZURE_SUBSCRIPTION_ID}" || az account show
-          else
-            echo "AZURE_SUBSCRIPTION_ID not set, skipping subscription selection"
+            az account set --subscription "${AZURE_SUBSCRIPTION_ID}" || az account show --output table
           fi
 
       - name: Validate target App Service
@@ -155,7 +141,7 @@ jobs:
           az webapp deploy \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME" \
-            --src-path publish.zip \
+            --src-path publish-api.zip \
             --type zip
 
       - name: Configure App Service settings
