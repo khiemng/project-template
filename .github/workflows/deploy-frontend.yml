@@ -62,35 +62,8 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
-      - name: Upload Vercel artifact
-        if: github.ref == 'refs/heads/development'
-        uses: actions/upload-artifact@v4
-        with:
-          name: mf-host-vercel-prebuilt
-          path: |
-            .vercel/output
-            .vercel/project.json
-
-  deploy-dev:
-    needs: ci
-    if: github.ref == 'refs/heads/development'
-    runs-on: ubuntu-latest
-    environment: preview
-    steps:
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.x'
-          cache: 'npm'
-          cache-dependency-path: frontend/mf-host/package-lock.json
-
-      - name: Download Vercel artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: mf-host-vercel-prebuilt
-          path: .
-
       - name: Deploy to Vercel (Preview)
+        if: github.ref == 'refs/heads/development'
         working-directory: ${{ github.workspace }}
         run: npx vercel@latest deploy --prebuilt --token ${{ secrets.VERCEL_TOKEN }} --yes
         env:

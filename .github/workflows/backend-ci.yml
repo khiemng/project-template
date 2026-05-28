@@ -43,7 +43,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
 
       - name: Detect backend scope
         id: detect
@@ -161,7 +161,7 @@ jobs:
         with:
           name: identityadmin-api-package
           path: publish-api.zip
-          retention-days: 7
+          retention-days: 1
 
   build-web:
     needs: detect-changes
@@ -211,7 +211,7 @@ jobs:
         with:
           name: identityadmin-web-package
           path: publish-web.zip
-          retention-days: 7
+          retention-days: 1
 
   build-db-artifact:
     needs: detect-changes
@@ -261,32 +261,4 @@ jobs:
         with:
           name: identityadmin-db-migration
           path: artifacts/identityadmin.sql
-          retention-days: 7
-
-  publish-metadata:
-    needs:
-      - detect-changes
-      - build-api
-      - build-web
-      - build-db-artifact
-    if: always() && needs.detect-changes.outputs.should_publish_artifacts == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Write CI metadata
-        shell: bash
-        run: |
-          mkdir -p artifacts
-          cat <<EOF > artifacts/backend-ci-metadata.env
-          db_changed=${{ needs.detect-changes.outputs.db_changed }}
-          api_changed=${{ needs.detect-changes.outputs.api_changed }}
-          web_changed=${{ needs.detect-changes.outputs.web_changed }}
-          head_sha=${{ github.sha }}
-          branch=${{ github.ref_name }}
-          EOF
-
-      - name: Upload CI metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-ci-metadata
-          path: artifacts/backend-ci-metadata.env
-          retention-days: 7
+          retention-days: 1
