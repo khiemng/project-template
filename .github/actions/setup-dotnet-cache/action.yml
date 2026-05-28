@@ -1,0 +1,33 @@
+name: Setup .NET and NuGet cache
+description: Setup a .NET SDK version and restore the shared NuGet package cache.
+
+inputs:
+  dotnet-version:
+    description: .NET SDK version to install
+    required: true
+  cache-key:
+    description: Primary cache key for NuGet packages
+    required: true
+  restore-keys:
+    description: Restore key prefix for NuGet packages
+    required: false
+    default: ''
+  cache-path:
+    description: Path to cache
+    required: false
+    default: ~/.nuget/packages
+
+runs:
+  using: composite
+  steps:
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ${{ inputs.cache-path }}
+        key: ${{ inputs.cache-key }}
+        restore-keys: ${{ inputs.restore-keys }}
