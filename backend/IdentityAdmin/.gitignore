@@ -370,3 +370,5 @@ coverage.opencover.xml
 cobertura.xml
 .coverage
 coverage-html/
+# Local overrides with secrets - never commit
+appsettings.Local.json
