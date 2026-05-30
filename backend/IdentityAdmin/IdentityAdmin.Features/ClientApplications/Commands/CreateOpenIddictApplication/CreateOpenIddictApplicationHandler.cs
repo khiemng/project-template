@@ -1,30 +1,35 @@
 using System.Security.Cryptography;
 using IdentityAdmin.Features.ClientApplications.Contracts;
 using IdentityAdmin.Features.ClientApplications.Support;
+using IdentityAdmin.SharedKernel.Contexts;
 using IdentityAdmin.SharedKernel.Features;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using OpenIddict.Abstractions;
 
 namespace IdentityAdmin.Features.ClientApplications.Commands.CreateOpenIddictApplication
 {
     public class CreateOpenIddictApplicationHandler : IRequestHandler<CreateOpenIddictApplicationCommand, Result<CreatedOpenIddictApplicationDto>>
     {
-        private readonly IOpenIddictApplicationManager _applicationManager;
+        private readonly IIdentityAdminDbContext _dbContext;
         private readonly ILogger<CreateOpenIddictApplicationHandler> _logger;
 
         public CreateOpenIddictApplicationHandler(
-            IOpenIddictApplicationManager applicationManager,
+            IIdentityAdminDbContext dbContext,
             ILogger<CreateOpenIddictApplicationHandler> logger)
         {
-            _applicationManager = applicationManager;
+            _dbContext = dbContext;
             _logger = logger;
         }
 
         public async Task<Result<CreatedOpenIddictApplicationDto>> Handle(CreateOpenIddictApplicationCommand request, CancellationToken cancellationToken)
         {
-            var existingApplication = await _applicationManager.FindByClientIdAsync(request.ClientId, cancellationToken);
-            if (existingApplication != null)
+            var clientId = request.ClientId.Trim();
+            var clientIdExists = await _dbContext.OpenIddictApplications
+                .AsNoTracking()
+                .AnyAsync(application => application.ClientId == clientId, cancellationToken);
+
+            if (clientIdExists)
             {
                 return Result<CreatedOpenIddictApplicationDto>.Fail("Client id already exists.");
             }
@@ -35,52 +40,29 @@ namespace IdentityAdmin.Features.ClientApplications.Commands.CreateOpenIddictApp
                     : request.ClientSecret.Trim()
                 : null;
 
-            var descriptor = new OpenIddictApplicationDescriptor
-            {
-                ClientId = request.ClientId.Trim(),
-                DisplayName = request.DisplayName.Trim(),
-                ClientType = request.ClientType.Trim().ToLowerInvariant(),
-                ConsentType = request.ConsentType.Trim().ToLowerInvariant()
-            };
+            var application = OpenIddictApplicationSerialization.CreateApplication(
+                clientId,
+                request.DisplayName,
+                request.ClientType,
+                request.ConsentType,
+                request.RedirectUris,
+                request.PostLogoutRedirectUris,
+                request.Permissions,
+                request.RequirePkce,
+                clientSecret);
 
-            if (!string.IsNullOrWhiteSpace(clientSecret))
-            {
-                descriptor.ClientSecret = clientSecret;
-            }
+            await _dbContext.OpenIddictApplications.AddAsync(application, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
-            foreach (var redirectUri in request.RedirectUris.Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                descriptor.RedirectUris.Add(new Uri(redirectUri));
-            }
-
-            foreach (var postLogoutRedirectUri in request.PostLogoutRedirectUris.Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                descriptor.PostLogoutRedirectUris.Add(new Uri(postLogoutRedirectUri));
-            }
-
-            descriptor.Permissions.UnionWith(request.Permissions
-                .Where(permission => !string.IsNullOrWhiteSpace(permission))
-                .Select(permission => permission.Trim()));
-
-            if (request.RequirePkce)
-            {
-                descriptor.Requirements.Add(OpenIddictApplicationConstants.ProofKeyRequirement);
-            }
-
-            await _applicationManager.CreateAsync(descriptor, cancellationToken);
-
-            var createdApplication = await _applicationManager.FindByClientIdAsync(request.ClientId, cancellationToken);
-            var applicationId = createdApplication == null
-                ? string.Empty
-                : await _applicationManager.GetIdAsync(createdApplication, cancellationToken) ?? string.Empty;
+            var applicationId = application.Id ?? string.Empty;
 
             _logger.LogInformation(
                 "Audit OpenIddict application created for clientId {ClientId} with id {ApplicationId}",
-                request.ClientId,
+                clientId,
                 applicationId);
 
             return Result<CreatedOpenIddictApplicationDto>.Ok(
-                new CreatedOpenIddictApplicationDto(applicationId, request.ClientId, clientSecret),
+                new CreatedOpenIddictApplicationDto(applicationId, clientId, clientSecret),
                 "OpenIddict application created.");
         }
     }

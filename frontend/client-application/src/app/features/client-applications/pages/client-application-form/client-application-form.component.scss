@@ -1,0 +1,14 @@
+.generated-secret {
+	background: linear-gradient(135deg, rgba(255, 243, 205, 0.95), rgba(255, 248, 225, 0.95));
+	border-color: rgba(255, 193, 7, 0.35);
+}
+
+.secret-value {
+	display: inline-block;
+	word-break: break-all;
+	white-space: pre-wrap;
+}
+
+.secret-chip {
+	background: linear-gradient(180deg, rgba(248, 249, 250, 0.9), rgba(255, 255, 255, 0.95));
+}

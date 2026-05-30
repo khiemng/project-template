@@ -34,6 +34,84 @@ namespace IdentityAdmin.Features.ClientApplications.Support
             return normalized.Length == 0 ? null : JsonSerializer.Serialize(normalized);
         }
 
+        public static OpenIddictEntityFrameworkCoreApplication CreateApplication(
+            string clientId,
+            string displayName,
+            string clientType,
+            string consentType,
+            IEnumerable<string> redirectUris,
+            IEnumerable<string> postLogoutRedirectUris,
+            IEnumerable<string> permissions,
+            bool requirePkce,
+            string? clientSecret)
+        {
+            var application = new OpenIddictEntityFrameworkCoreApplication
+            {
+                Id = Guid.NewGuid().ToString(),
+                ConcurrencyToken = Guid.NewGuid().ToString()
+            };
+
+            ApplyManagedFields(
+                application,
+                clientId,
+                displayName,
+                clientType,
+                consentType,
+                redirectUris,
+                postLogoutRedirectUris,
+                permissions,
+                requirePkce,
+                clientSecret,
+                overwriteClientSecret: true);
+
+            return application;
+        }
+
+        public static void ApplyManagedFields(
+            OpenIddictEntityFrameworkCoreApplication application,
+            string clientId,
+            string displayName,
+            string clientType,
+            string consentType,
+            IEnumerable<string> redirectUris,
+            IEnumerable<string> postLogoutRedirectUris,
+            IEnumerable<string> permissions,
+            bool requirePkce,
+            string? clientSecret = null,
+            bool overwriteClientSecret = false)
+        {
+            application.ClientId = clientId.Trim();
+            application.DisplayName = displayName.Trim();
+            application.ClientType = clientType.Trim().ToLowerInvariant();
+            application.ConsentType = consentType.Trim().ToLowerInvariant();
+            application.RedirectUris = SerializeStringList(redirectUris);
+            application.PostLogoutRedirectUris = SerializeStringList(postLogoutRedirectUris);
+            application.Permissions = SerializeStringList(permissions);
+            application.Requirements = BuildRequirements(application.Requirements, requirePkce);
+            application.ConcurrencyToken ??= Guid.NewGuid().ToString();
+
+            if (overwriteClientSecret)
+            {
+                application.ClientSecret = string.IsNullOrWhiteSpace(clientSecret)
+                    ? null
+                    : clientSecret.Trim();
+            }
+        }
+
+        private static string? BuildRequirements(string? existingRequirements, bool requirePkce)
+        {
+            var requirements = ParseStringList(existingRequirements)
+                .Where(requirement => !requirement.Equals(OpenIddictApplicationConstants.ProofKeyRequirement, StringComparison.Ordinal))
+                .ToList();
+
+            if (requirePkce)
+            {
+                requirements.Add(OpenIddictApplicationConstants.ProofKeyRequirement);
+            }
+
+            return SerializeStringList(requirements);
+        }
+
         public static OpenIddictApplicationListItemDto ToListItem(OpenIddictEntityFrameworkCoreApplication application)
         {
             var redirectUris = ParseStringList(application.RedirectUris);
