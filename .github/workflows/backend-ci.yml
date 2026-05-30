@@ -184,35 +184,6 @@ jobs:
       - name: Build Web
         run: dotnet build ${{ env.WEB_PROJECT }} --configuration Release --no-restore
 
-      - name: Publish Web artifact
-        if: needs.detect-changes.outputs.should_publish_artifacts == 'true'
-        run: >
-          dotnet publish ${{ env.WEB_PROJECT }}
-          --configuration Release
-          --runtime ${{ env.RUNTIME_IDENTIFIER }}
-          --self-contained true
-          /p:UseAppHost=true
-          --output ${{ env.WEB_PUBLISH_DIR }}
-          --no-restore
-
-      - name: Ensure executable permission on Web artifact
-        if: needs.detect-changes.outputs.should_publish_artifacts == 'true'
-        run: chmod +x "${{ env.WEB_PUBLISH_DIR }}/IdentityAdmin.Web"
-
-      - name: Zip Web artifact
-        if: needs.detect-changes.outputs.should_publish_artifacts == 'true'
-        run: |
-          cd publish/web
-          zip -r ../../publish-web.zip .
-
-      - name: Upload Web artifact
-        if: needs.detect-changes.outputs.should_publish_artifacts == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: identityadmin-web-package
-          path: publish-web.zip
-          retention-days: 1
-
   build-db-artifact:
     needs: detect-changes
     if: needs.detect-changes.outputs.db_changed == 'true' && needs.detect-changes.outputs.should_publish_artifacts == 'true'
