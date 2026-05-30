@@ -3,6 +3,7 @@ import { loadRemoteModule } from '@angular-architects/module-federation';
 import { AuthGuard, ClientApplicationManagementGuard, IdentityAdminGroupGuard } from './core/auth/auth-guard';
 import { AuthCallbackComponent } from './auth-callback/auth-callback.component';
 import { AuthLogoutCallbackComponent } from './auth-logout-callback/auth-logout-callback.component';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
   {
@@ -51,7 +52,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4201/remoteEntry.js',
+            remoteEntry: environment.userManagementRemoteEntry,
             exposedModule: './UserManagement',
           }).then(m => m.UserListComponent),
       },
@@ -62,7 +63,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4201/remoteEntry.js',
+            remoteEntry: environment.userManagementRemoteEntry,
             exposedModule: './UserList',
           }).then(m => m.UserListComponent),
         canActivate: [AuthGuard, IdentityAdminGroupGuard],
@@ -72,7 +73,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4201/remoteEntry.js',
+            remoteEntry: environment.userManagementRemoteEntry,
             exposedModule: './UserForm',
           }).then(m => m.UserFormComponent),
         canActivate: [AuthGuard, IdentityAdminGroupGuard],
@@ -82,7 +83,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4201/remoteEntry.js',
+            remoteEntry: environment.userManagementRemoteEntry,
             exposedModule: './UserForm',
           }).then(m => m.UserFormComponent),
         canActivate: [AuthGuard, IdentityAdminGroupGuard],
@@ -92,7 +93,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4201/remoteEntry.js',
+            remoteEntry: environment.userManagementRemoteEntry,
             exposedModule: './UserProfile',
           }).then(m => m.UserProfileComponent),
         canActivate: [AuthGuard],
@@ -102,7 +103,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4201/remoteEntry.js',
+            remoteEntry: environment.userManagementRemoteEntry,
             exposedModule: './UserChangePassword',
           }).then(m => m.ChangePasswordComponent),
         canActivate: [AuthGuard],
@@ -112,7 +113,7 @@ export const routes: Routes = [
         loadChildren: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4202/remoteEntry.js',
+            remoteEntry: environment.clientApplicationRemoteEntry,
             exposedModule: './ClientApplicationRoutes',
           }).then(m => m.CLIENT_APPLICATION_ROUTES),
         canActivate: [AuthGuard, ClientApplicationManagementGuard],
@@ -122,7 +123,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4202/remoteEntry.js',
+            remoteEntry: environment.clientApplicationRemoteEntry,
             exposedModule: './ClientApplicationForm',
           }).then(m => m.ClientApplicationFormComponent),
         canActivate: [AuthGuard, ClientApplicationManagementGuard],
@@ -132,7 +133,7 @@ export const routes: Routes = [
         loadComponent: () =>
           loadRemoteModule({
             type: 'module',
-            remoteEntry: 'http://localhost:4202/remoteEntry.js',
+            remoteEntry: environment.clientApplicationRemoteEntry,
             exposedModule: './ClientApplicationForm',
           }).then(m => m.ClientApplicationFormComponent),
         canActivate: [AuthGuard, ClientApplicationManagementGuard],
