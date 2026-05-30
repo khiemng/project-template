@@ -5,7 +5,7 @@ namespace IdentityAdmin.Features.ClientApplications.Commands.UpdateOpenIddictApp
 {
     public class UpdateOpenIddictApplicationCommand : IRequest<Result>
     {
-        public required string Id { get; set; }
+        public string Id { get; set; } = string.Empty;
         public required string ClientId { get; set; }
         public required string DisplayName { get; set; }
         public string ConsentType { get; set; } = "explicit";
