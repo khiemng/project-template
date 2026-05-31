@@ -16,6 +16,10 @@ permissions:
 
 env:
   AZURE_CORE_OUTPUT: 'none'
+  DOTNET_VERSION: '9.0.x'
+  WEB_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.Web/IdentityAdmin.Web.csproj'
+  WEB_PUBLISH_DIR: './publish/web'
+  RUNTIME_IDENTIFIER: 'linux-x64'
 
 jobs:
   resolve-scope:
@@ -65,14 +69,38 @@ jobs:
     runs-on: ubuntu-latest
     environment: Development
     steps:
-      - name: Download Web artifact
-        uses: actions/download-artifact@v4
+      - name: Checkout workflow run commit
+        uses: actions/checkout@v4
         with:
-          name: identityadmin-web-package
-          path: .
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Setup .NET and cache NuGet
+        uses: ./.github/actions/setup-dotnet-cache
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache-key: ${{ runner.os }}-nuget-deploy-web-dev-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: ${{ runner.os }}-nuget-deploy-web-dev-
+
+      - name: Restore Web dependencies
+        run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
+
+      - name: Publish Web package
+        run: >
+          dotnet publish ${{ env.WEB_PROJECT }}
+          --configuration Release
+          --runtime ${{ env.RUNTIME_IDENTIFIER }}
+          --self-contained true
+          /p:UseAppHost=true
+          --output ${{ env.WEB_PUBLISH_DIR }}
+          --no-restore
+
+      - name: Ensure executable permission on Web package
+        run: chmod +x "${{ env.WEB_PUBLISH_DIR }}/IdentityAdmin.Web"
+
+      - name: Zip Web package
+        run: |
+          cd publish/web
+          zip -r ../../publish-web.zip .
 
       - name: Azure Login (service principal)
         uses: azure/login@v3

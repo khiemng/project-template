@@ -32,6 +32,13 @@ permissions:
 
 env:
   AZURE_CORE_OUTPUT: 'none'
+  DOTNET_VERSION: '9.0.x'
+  API_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.API/IdentityAdmin.API.csproj'
+  MIGRATION_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.Infrastructure/IdentityAdmin.Infrastructure.csproj'
+  API_PUBLISH_DIR: './publish/api'
+  WEB_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.Web/IdentityAdmin.Web.csproj'
+  WEB_PUBLISH_DIR: './publish/web'
+  RUNTIME_IDENTIFIER: 'linux-x64'
 
 jobs:
   resolve-source:
@@ -39,6 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       run_id: ${{ steps.scope.outputs.run_id }}
+      head_sha: ${{ steps.scope.outputs.head_sha }}
       db_changed: ${{ steps.scope.outputs.db_changed }}
       api_changed: ${{ steps.scope.outputs.api_changed }}
       web_changed: ${{ steps.scope.outputs.web_changed }}
@@ -53,11 +61,29 @@ jobs:
             echo "run_id=${{ github.event.workflow_run.id }}" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Resolve source commit
+        id: source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            if ('${{ github.event_name }}' === 'workflow_dispatch') {
+              const { data } = await github.rest.actions.getWorkflowRun({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: Number('${{ steps.runid.outputs.run_id }}')
+              });
+
+              core.setOutput('head_sha', data.head_sha);
+              return;
+            }
+
+            core.setOutput('head_sha', '${{ github.event.workflow_run.head_sha }}');
+
       - name: Checkout workflow run commit
         if: github.event_name != 'workflow_dispatch'
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ steps.source.outputs.head_sha }}
           fetch-depth: 2
 
       - name: Parse deployment scope
@@ -125,6 +151,7 @@ jobs:
           fi
 
           echo "run_id=${{ steps.runid.outputs.run_id }}" >> "$GITHUB_OUTPUT"
+          echo "head_sha=${{ steps.source.outputs.head_sha }}" >> "$GITHUB_OUTPUT"
           echo "db_changed=$db_out" >> "$GITHUB_OUTPUT"
           echo "api_changed=$api_out" >> "$GITHUB_OUTPUT"
           echo "web_changed=$web_out" >> "$GITHUB_OUTPUT"
@@ -136,14 +163,45 @@ jobs:
     runs-on: ubuntu-latest
     environment: Production
     steps:
-      - name: Download migration artifact
-        uses: actions/download-artifact@v4
+      - name: Checkout deployment source
+        uses: actions/checkout@v4
         with:
-          name: identityadmin-db-migration
-          path: artifacts
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ needs.resolve-source.outputs.run_id }}
+          ref: ${{ needs.resolve-source.outputs.head_sha }}
+
+      - name: Setup .NET and cache NuGet
+        uses: ./.github/actions/setup-dotnet-cache
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache-key: ${{ runner.os }}-nuget-deploy-db-prod-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: ${{ runner.os }}-nuget-deploy-db-prod-
+
+      - name: Install dotnet-ef
+        run: |
+          dotnet tool install --global dotnet-ef
+          echo "${HOME}/.dotnet/tools" >> $GITHUB_PATH
+
+      - name: Restore API dependencies
+        run: dotnet restore ${{ env.API_PROJECT }}
+
+      - name: Restore migration dependencies
+        run: dotnet restore ${{ env.MIGRATION_PROJECT }}
+
+      - name: Build API
+        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
+
+      - name: Build migration project
+        run: dotnet build ${{ env.MIGRATION_PROJECT }} --configuration Release --no-restore
+
+      - name: Generate idempotent migration script
+        run: |
+          mkdir -p artifacts
+          dotnet ef migrations script \
+            --configuration Release \
+            --idempotent \
+            --no-build \
+            --project ${{ env.MIGRATION_PROJECT }} \
+            --startup-project ${{ env.API_PROJECT }} \
+            --output artifacts/identityadmin.sql
 
       - name: Azure Login (service principal)
         uses: azure/login@v3
@@ -175,14 +233,28 @@ jobs:
     runs-on: ubuntu-latest
     environment: Production
     steps:
-      - name: Download API artifact
-        uses: actions/download-artifact@v4
+      - name: Checkout deployment source
+        uses: actions/checkout@v4
         with:
-          name: identityadmin-api-package
-          path: .
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ needs.resolve-source.outputs.run_id }}
+          ref: ${{ needs.resolve-source.outputs.head_sha }}
+
+      - name: Setup .NET and cache NuGet
+        uses: ./.github/actions/setup-dotnet-cache
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache-key: ${{ runner.os }}-nuget-deploy-api-prod-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: ${{ runner.os }}-nuget-deploy-api-prod-
+
+      - name: Restore API dependencies
+        run: dotnet restore ${{ env.API_PROJECT }}
+
+      - name: Publish API package
+        run: dotnet publish ${{ env.API_PROJECT }} --configuration Release --output ${{ env.API_PUBLISH_DIR }} --no-restore
+
+      - name: Zip API package
+        run: |
+          cd publish/api
+          zip -r ../../publish-api.zip .
 
       - name: Azure Login (service principal)
         uses: azure/login@v3
@@ -254,14 +326,38 @@ jobs:
     runs-on: ubuntu-latest
     environment: Production
     steps:
-      - name: Download Web artifact
-        uses: actions/download-artifact@v4
+      - name: Checkout deployment source
+        uses: actions/checkout@v4
         with:
-          name: identityadmin-web-package
-          path: .
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ needs.resolve-source.outputs.run_id }}
+          ref: ${{ needs.resolve-source.outputs.head_sha }}
+
+      - name: Setup .NET and cache NuGet
+        uses: ./.github/actions/setup-dotnet-cache
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache-key: ${{ runner.os }}-nuget-deploy-web-prod-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: ${{ runner.os }}-nuget-deploy-web-prod-
+
+      - name: Restore Web dependencies
+        run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
+
+      - name: Publish Web package
+        run: >
+          dotnet publish ${{ env.WEB_PROJECT }}
+          --configuration Release
+          --runtime ${{ env.RUNTIME_IDENTIFIER }}
+          --self-contained true
+          /p:UseAppHost=true
+          --output ${{ env.WEB_PUBLISH_DIR }}
+          --no-restore
+
+      - name: Ensure executable permission on Web package
+        run: chmod +x "${{ env.WEB_PUBLISH_DIR }}/IdentityAdmin.Web"
+
+      - name: Zip Web package
+        run: |
+          cd publish/web
+          zip -r ../../publish-web.zip .
 
       - name: Azure Login (service principal)
         uses: azure/login@v3
