@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npx ng build --configuration production",
-  "outputDirectory": "dist/mf-host",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npx ng build --configuration production; else npx ng build --configuration development; fi",
+  "outputDirectory": "dist/client-application",
   "installCommand": "npm ci --legacy-peer-deps",
   "framework": null,
   "rewrites": [
