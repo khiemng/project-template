@@ -15,7 +15,10 @@ inputs:
   cache-path:
     description: Path to cache
     required: false
-    default: ~/.nuget/packages
+    default: |
+      ~/.nuget/packages
+      ~/.local/share/NuGet/v3-cache
+      ~/.local/share/NuGet/plugins-cache
 
 runs:
   using: composite

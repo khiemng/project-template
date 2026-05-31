@@ -78,8 +78,10 @@ jobs:
         uses: ./.github/actions/setup-dotnet-cache
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache-key: ${{ runner.os }}-nuget-deploy-web-dev-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
-          restore-keys: ${{ runner.os }}-nuget-deploy-web-dev-
+          cache-key: ${{ runner.os }}-dotnet-${{ env.DOTNET_VERSION }}-nuget-backend-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: |
+            ${{ runner.os }}-dotnet-${{ env.DOTNET_VERSION }}-nuget-backend-
+            ${{ runner.os }}-dotnet-nuget-backend-
 
       - name: Restore Web dependencies
         run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
