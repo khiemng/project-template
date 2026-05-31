@@ -145,24 +145,6 @@ jobs:
       - name: Test API
         run: dotnet test ${{ env.TEST_PROJECT }} --configuration Release --no-build --verbosity normal
 
-      - name: Publish API artifact
-        if: needs.detect-changes.outputs.should_publish_artifacts == 'true'
-        run: dotnet publish ${{ env.API_PROJECT }} --configuration Release --output ${{ env.API_PUBLISH_DIR }}
-
-      - name: Zip API artifact
-        if: needs.detect-changes.outputs.should_publish_artifacts == 'true'
-        run: |
-          cd publish/api
-          zip -r ../../publish-api.zip .
-
-      - name: Upload API artifact
-        if: needs.detect-changes.outputs.should_publish_artifacts == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: identityadmin-api-package
-          path: publish-api.zip
-          retention-days: 1
-
   build-web:
     needs: detect-changes
     if: needs.detect-changes.outputs.web_changed == 'true'
@@ -184,52 +166,3 @@ jobs:
       - name: Build Web
         run: dotnet build ${{ env.WEB_PROJECT }} --configuration Release --no-restore
 
-  build-db-artifact:
-    needs: detect-changes
-    if: needs.detect-changes.outputs.db_changed == 'true' && needs.detect-changes.outputs.should_publish_artifacts == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Setup .NET and cache NuGet
-        uses: ./.github/actions/setup-dotnet-cache
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-          cache-key: ${{ runner.os }}-nuget-backend-ci-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
-          restore-keys: ${{ runner.os }}-nuget-backend-ci-
-
-      - name: Install dotnet-ef
-        run: |
-          dotnet tool install --global dotnet-ef
-          echo "${HOME}/.dotnet/tools" >> $GITHUB_PATH
-
-      - name: Restore API dependencies
-        run: dotnet restore ${{ env.API_PROJECT }}
-
-      - name: Restore migration dependencies
-        run: dotnet restore ${{ env.MIGRATION_PROJECT }}
-
-      - name: Build API
-        run: dotnet build ${{ env.API_PROJECT }} --configuration Release --no-restore
-
-      - name: Build migration project
-        run: dotnet build ${{ env.MIGRATION_PROJECT }} --configuration Release --no-restore
-
-      - name: Generate idempotent migration script
-        run: |
-          mkdir -p artifacts
-          dotnet ef migrations script \
-            --configuration Release \
-            --idempotent \
-            --no-build \
-            --project ${{ env.MIGRATION_PROJECT }} \
-            --startup-project ${{ env.API_PROJECT }} \
-            --output artifacts/identityadmin.sql
-
-      - name: Upload migration artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: identityadmin-db-migration
-          path: artifacts/identityadmin.sql
-          retention-days: 1

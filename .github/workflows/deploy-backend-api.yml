@@ -16,6 +16,10 @@ permissions:
 
 env:
   AZURE_CORE_OUTPUT: 'none'
+  DOTNET_VERSION: '9.0.x'
+  API_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.API/IdentityAdmin.API.csproj'
+  MIGRATION_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.Infrastructure/IdentityAdmin.Infrastructure.csproj'
+  API_PUBLISH_DIR: './publish/api'
 
 jobs:
   resolve-scope:
@@ -68,18 +72,60 @@ jobs:
 
   deploy-development:
     needs: resolve-scope
-    if: needs.resolve-scope.outputs.api_changed == 'true'
+    if: needs.resolve-scope.outputs.api_changed == 'true' || needs.resolve-scope.outputs.db_changed == 'true'
     runs-on: ubuntu-latest
     environment: Development
     steps:
-      - name: Download API artifact
-        uses: actions/download-artifact@v4
+      - name: Checkout workflow run commit
+        uses: actions/checkout@v4
         with:
-          name: identityadmin-api-package
-          path: .
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Setup .NET and cache NuGet
+        uses: ./.github/actions/setup-dotnet-cache
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache-key: ${{ runner.os }}-nuget-deploy-api-dev-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: ${{ runner.os }}-nuget-deploy-api-dev-
+
+      - name: Restore API dependencies
+        if: needs.resolve-scope.outputs.api_changed == 'true'
+        run: dotnet restore ${{ env.API_PROJECT }}
+
+      - name: Publish API package
+        if: needs.resolve-scope.outputs.api_changed == 'true'
+        run: dotnet publish ${{ env.API_PROJECT }} --configuration Release --output ${{ env.API_PUBLISH_DIR }} --no-restore
+
+      - name: Zip API package
+        if: needs.resolve-scope.outputs.api_changed == 'true'
+        run: |
+          cd publish/api
+          zip -r ../../publish-api.zip .
+
+      - name: Install dotnet-ef
+        if: needs.resolve-scope.outputs.db_changed == 'true'
+        run: |
+          dotnet tool install --global dotnet-ef
+          echo "${HOME}/.dotnet/tools" >> $GITHUB_PATH
+
+      - name: Restore migration dependencies
+        if: needs.resolve-scope.outputs.db_changed == 'true'
+        run: dotnet restore ${{ env.MIGRATION_PROJECT }}
+
+      - name: Build migration project
+        if: needs.resolve-scope.outputs.db_changed == 'true'
+        run: dotnet build ${{ env.MIGRATION_PROJECT }} --configuration Release --no-restore
+
+      - name: Generate DB migration script
+        if: needs.resolve-scope.outputs.db_changed == 'true'
+        run: |
+          mkdir -p migration
+          dotnet ef migrations script \
+            --configuration Release \
+            --idempotent \
+            --project ${{ env.MIGRATION_PROJECT }} \
+            --startup-project ${{ env.API_PROJECT }} \
+            --output migration/identityadmin.sql
 
       - name: Azure Login (service principal)
         uses: azure/login@v3
@@ -111,16 +157,6 @@ jobs:
           echo "::add-mask::$DB_CONNECTION"
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
-      - name: Download DB migration artifact
-        if: needs.resolve-scope.outputs.db_changed == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: identityadmin-db-migration
-          path: migration
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
-
       - name: Apply DB migration script
         if: needs.resolve-scope.outputs.db_changed == 'true'
         uses: azure/sql-action@v2.3
@@ -137,6 +173,7 @@ jobs:
           fi
 
       - name: Validate target App Service
+        if: needs.resolve-scope.outputs.api_changed == 'true'
         env:
           AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
@@ -148,6 +185,7 @@ jobs:
             -o table
 
       - name: Validate SCM access
+        if: needs.resolve-scope.outputs.api_changed == 'true'
         env:
           AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
@@ -158,6 +196,7 @@ jobs:
             -o none
 
       - name: Deploy API to Azure App Service
+        if: needs.resolve-scope.outputs.api_changed == 'true'
         env:
           AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
@@ -169,6 +208,7 @@ jobs:
             --type zip
 
       - name: Configure App Service settings
+        if: needs.resolve-scope.outputs.api_changed == 'true'
         env:
           AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
