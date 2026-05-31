@@ -60,6 +60,42 @@ namespace IdentityAdmin.UnitTest.ClientApplications
         }
 
         [Fact]
+        public async Task CreateOpenIddictApplication_WithDuplicateClientId_ReturnsFailureAndDoesNotPersistApplication()
+        {
+            var dbName = Guid.NewGuid().ToString();
+            await using var db = CreateContext(dbName);
+
+            await db.OpenIddictApplications.AddAsync(new OpenIddictEntityFrameworkCoreApplication
+            {
+                Id = "app-1",
+                ClientId = "alpha-client",
+                DisplayName = "Alpha",
+                ClientType = "confidential",
+                ConsentType = "explicit"
+            });
+
+            await db.SaveChangesAsync();
+
+            var handler = new CreateOpenIddictApplicationHandler(db, NullLogger<CreateOpenIddictApplicationHandler>.Instance);
+
+            var result = await handler.Handle(new CreateOpenIddictApplicationCommand
+            {
+                ClientId = "alpha-client",
+                DisplayName = "Alpha Duplicate",
+                ClientType = "Confidential",
+                ConsentType = "Explicit",
+                RedirectUris = ["https://localhost/signin-oidc"],
+                Permissions = [OpenIddictConstants.Permissions.Endpoints.Token],
+                RequirePkce = false
+            }, CancellationToken.None);
+
+            result.Success.Should().BeFalse();
+            result.Message.Should().Be("Client id already exists.");
+            (await db.OpenIddictApplications.CountAsync()).Should().Be(1);
+            (await db.OpenIddictApplications.SingleAsync()).DisplayName.Should().Be("Alpha");
+        }
+
+        [Fact]
         public async Task GetOpenIddictApplications_WithSearch_ReturnsPagedResults()
         {
             var dbName = Guid.NewGuid().ToString();
@@ -207,6 +243,26 @@ namespace IdentityAdmin.UnitTest.ClientApplications
             }, CancellationToken.None);
 
             result.Success.Should().BeTrue();
+            (await db.OpenIddictApplications.CountAsync()).Should().Be(0);
+            (await db.OpenIddictAuthorizations.CountAsync()).Should().Be(0);
+            (await db.OpenIddictTokens.CountAsync()).Should().Be(0);
+        }
+
+        [Fact]
+        public async Task DeleteOpenIddictApplication_WhenApplicationDoesNotExist_ReturnsFailure()
+        {
+            var dbName = Guid.NewGuid().ToString();
+            await using var db = CreateContext(dbName);
+
+            var handler = new DeleteOpenIddictApplicationHandler(db, NullLogger<DeleteOpenIddictApplicationHandler>.Instance);
+
+            var result = await handler.Handle(new DeleteOpenIddictApplicationCommand
+            {
+                Id = "missing-app"
+            }, CancellationToken.None);
+
+            result.Success.Should().BeFalse();
+            result.Message.Should().Be("OpenIddict application not found.");
             (await db.OpenIddictApplications.CountAsync()).Should().Be(0);
             (await db.OpenIddictAuthorizations.CountAsync()).Should().Be(0);
             (await db.OpenIddictTokens.CountAsync()).Should().Be(0);
