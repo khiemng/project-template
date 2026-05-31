@@ -16,10 +16,14 @@ namespace IdentityAdmin.Features.ClientApplications.Commands.CreateOpenIddictApp
                 .MaximumLength(200);
 
             RuleFor(x => x.ClientType)
+                .Cascade(CascadeMode.Stop)
+                .NotEmpty().WithMessage("Client type is required.")
                 .Must(value => OpenIddictApplicationConstants.AllowedClientTypes.Contains(value, StringComparer.OrdinalIgnoreCase))
                 .WithMessage("Client type must be either 'confidential' or 'public'.");
 
             RuleFor(x => x.ConsentType)
+                .Cascade(CascadeMode.Stop)
+                .NotEmpty().WithMessage("Consent type is required.")
                 .Must(value => OpenIddictApplicationConstants.AllowedConsentTypes.Contains(value, StringComparer.OrdinalIgnoreCase))
                 .WithMessage("Consent type is not supported.");
 
