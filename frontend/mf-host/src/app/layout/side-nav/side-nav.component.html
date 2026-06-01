@@ -3,6 +3,20 @@
         <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
             <div class="sb-sidenav-menu">
                 <div class="nav">
+                    <div class="sb-sidenav-menu-heading">Remote Applications</div>
+                    @if (canShowUserManagement) {
+                        <a class="nav-link" routerLink="/user-management" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-diagram-project"></i></div>
+                            User Management App
+                        </a>
+                    }
+                    @if (canShowClientApplications) {
+                        <a class="nav-link" routerLink="/applications" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+                            <div class="sb-nav-link-icon"><i class="fas fa-cubes"></i></div>
+                            Client Application App
+                        </a>
+                    }
+
                     @if (canShowUserManagement) {
                         <div>
                             <div class="sb-sidenav-menu-heading">System Configuration</div>
