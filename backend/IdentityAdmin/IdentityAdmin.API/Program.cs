@@ -208,8 +208,9 @@ if (applyMigrations || applySeedData)
             await db.Database.MigrateAsync();
         }
 
-        if (applySeedData)
+        if (applySeedData || await ShouldSeedDataAsync(identityContext))
         {
+            logger.LogInformation("Seeding default identity data...");
             await DataSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, logger);
         }
     }
@@ -220,5 +221,22 @@ if (applyMigrations || applySeedData)
 }
 
 app.Run();
+
+static async Task<bool> ShouldSeedDataAsync(IIdentityAdminDbContext identityContext)
+{
+    var hasUsers = await identityContext.ApplicationUsers.AnyAsync();
+    var hasRoles = await identityContext.ApplicationRoles.AnyAsync();
+    var hasGroups = await identityContext.RbacGroups.AnyAsync();
+    var hasApplications = await identityContext.RbacApplication.AnyAsync();
+    var hasPermissions = await identityContext.RbacPermission.AnyAsync();
+    var hasRolePermissions = await identityContext.RbacRolePermissions.AnyAsync();
+
+    return !hasUsers
+        || !hasRoles
+        || !hasGroups
+        || !hasApplications
+        || !hasPermissions
+        || !hasRolePermissions;
+}
 
 public partial class Program;
