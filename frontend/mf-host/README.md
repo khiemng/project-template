@@ -16,44 +16,21 @@ Run `ng build` to build the project. The build artifacts will be stored in the `
 
 ## Deployment
 
-This repository deploys to Azure Web App using GitHub Actions.
+The Vercel deployment for this app publishes a single `mf-host` artifact that also contains the two remote microfrontends.
 
-Required GitHub secrets:
+Run `npm run build:vercel` from this folder to:
 
-- `AZURE_CREDENTIALS`
-- `AZURE_WEBAPP_NAME_DEV`
-- `AZURE_WEBAPP_NAME_PROD`
+- build `user-management-app`
+- build `client-application`
+- build `mf-host`
+- copy the remote outputs into `dist/mf-host/user-management-app` and `dist/mf-host/client-application`
 
-Branch mapping:
+The deployed artifact is served from `dist/mf-host`, and production/preview remotes are loaded by path from the same origin:
 
-- `develop` deploys the preview environment
-- `master` deploys the production environment
+- `/user-management-app/remoteEntry.js`
+- `/client-application/remoteEntry.js`
 
-The Angular build output is deployed from `dist/mf-host`.
-
-For Azure App Service hosting:
-
-- `public/web.config` handles SPA route rewrites on Windows/IIS App Service.
-- `deploy/azure-app-service/server.js` and `deploy/azure-app-service/package.json` are copied into the build output so the same artifact can run on Linux App Service with the Node runtime.
-
-Service principal setup:
-
-1. Create or reuse an Azure App Registration / Service Principal with permission to deploy to both Web Apps.
-2. Create a client secret for that Service Principal.
-3. Save a JSON credential into `AZURE_CREDENTIALS` with this shape:
-
-```json
-{
-  "clientId": "<application-client-id>",
-  "clientSecret": "<client-secret>",
-  "subscriptionId": "<azure-subscription-id>",
-  "tenantId": "<directory-tenant-id>"
-}
-```
-
-1. Save each App Service name into:
-   - `AZURE_WEBAPP_NAME_DEV`
-   - `AZURE_WEBAPP_NAME_PROD`
+This keeps the host and both remotes on one Vercel project while still using module federation in the browser.
 
 ## Running unit tests
 

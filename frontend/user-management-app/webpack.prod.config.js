@@ -1,6 +1,6 @@
 const { shareAll, withModuleFederationPlugin } = require('@angular-architects/module-federation/webpack');
 
-module.exports = withModuleFederationPlugin({
+const mfConfig = withModuleFederationPlugin({
 	name: 'user-management-app',
 	filename: 'remoteEntry.js',
 	exposes: {
@@ -18,10 +18,18 @@ module.exports = withModuleFederationPlugin({
 		'rxjs': { singleton: true, strictVersion: true },
 		'@khiemng/mf-alert-contract': {
 			singleton: true,
-			strictVersion: false
-		}
+			strictVersion: false,
+		},
 	},
 	remotes: {
 		'mf-host': '/remoteEntry.js',
 	},
 });
+
+module.exports = {
+	...mfConfig,
+	output: {
+		...(mfConfig.output || {}),
+		publicPath: 'auto',
+	},
+};
