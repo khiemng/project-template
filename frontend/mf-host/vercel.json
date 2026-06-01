@@ -1,5 +1,5 @@
 {
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then npx ng build --configuration production; else npx ng build --configuration development; fi",
+  "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist/mf-host",
   "installCommand": "npm ci --legacy-peer-deps",
   "framework": null,
