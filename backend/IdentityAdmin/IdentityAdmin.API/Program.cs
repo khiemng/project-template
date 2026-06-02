@@ -193,14 +193,20 @@ app.MapControllers();
 var applyMigrations = app.Configuration.GetValue("ApplyMigrations", false);
 var applySeedData = app.Configuration.GetValue("ApplySeedData", false);
 
-if (applyMigrations || applySeedData)
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
     try
     {
         var identityContext = scope.ServiceProvider.GetRequiredService<IIdentityAdminDbContext>();
+        var shouldSeedData = applySeedData || await ShouldSeedDataAsync(identityContext);
+
+        if (!applyMigrations && !shouldSeedData)
+        {
+            app.Run();
+            return;
+        }
 
         if (identityContext is DbContext db && applyMigrations)
         {
@@ -208,7 +214,7 @@ if (applyMigrations || applySeedData)
             await db.Database.MigrateAsync();
         }
 
-        if (applySeedData || await ShouldSeedDataAsync(identityContext))
+        if (shouldSeedData)
         {
             logger.LogInformation("Seeding default identity data...");
             await DataSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, logger);
