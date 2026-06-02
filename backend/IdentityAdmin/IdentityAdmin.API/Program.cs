@@ -202,22 +202,31 @@ using (var scope = app.Services.CreateScope())
         var identityContext = scope.ServiceProvider.GetRequiredService<IIdentityAdminDbContext>();
         var shouldSeedData = applySeedData || await ShouldSeedDataAsync(identityContext);
 
-        if (!applyMigrations && !shouldSeedData)
-        {
-            app.Run();
-            return;
-        }
+        logger.LogInformation(
+            "Startup initialization config. Environment={EnvironmentName}, ApplyMigrations={ApplyMigrations}, ApplySeedData={ApplySeedData}, ShouldSeedData={ShouldSeedData}",
+            app.Environment.EnvironmentName,
+            applyMigrations,
+            applySeedData,
+            shouldSeedData);
 
-        if (identityContext is DbContext db && applyMigrations)
+        if (applyMigrations)
         {
-            logger.LogInformation("Applying EF Core migrations...");
-            await db.Database.MigrateAsync();
+            if (identityContext is DbContext db)
+            {
+                logger.LogInformation("Applying EF Core migrations...");
+                await db.Database.MigrateAsync();
+            }
         }
 
         if (shouldSeedData)
         {
             logger.LogInformation("Seeding default identity data...");
             await DataSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, logger);
+        }
+
+        if (!applyMigrations && !shouldSeedData)
+        {
+            logger.LogInformation("Skipping startup migrations and seed data because no initialization action is required.");
         }
     }
     catch (Exception ex)
