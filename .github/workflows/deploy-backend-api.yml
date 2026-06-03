@@ -213,6 +213,7 @@ jobs:
         if: needs.resolve-scope.outputs.api_changed == 'true'
         env:
           AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
+          AZURE_AUTH_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
@@ -223,4 +224,6 @@ jobs:
               ASPNETCORE_ENVIRONMENT=Development \
               ApplyMigrations=false \
               ApplySeedData=false \
-              ConnectionStrings__DefaultConnection="$DB_CONNECTION"
+              ConnectionStrings__DefaultConnection="$DB_CONNECTION" \
+              JwtBearer__Authority="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net" \
+              JwtBearer__ValidIssuer="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net/"

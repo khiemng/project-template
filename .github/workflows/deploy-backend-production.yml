@@ -308,6 +308,7 @@ jobs:
       - name: Configure API App Service settings
         env:
           AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_PROD_NAME }}
+          AZURE_AUTH_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_PROD_NAME }}
           AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
           DB_CONNECTION: ${{ env.DB_CONNECTION }}
         run: |
@@ -318,7 +319,9 @@ jobs:
               ASPNETCORE_ENVIRONMENT=Production \
               ApplyMigrations=false \
               ApplySeedData=false \
-              ConnectionStrings__DefaultConnection="$DB_CONNECTION"
+              ConnectionStrings__DefaultConnection="$DB_CONNECTION" \
+              JwtBearer__Authority="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net" \
+              JwtBearer__ValidIssuer="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net/"
 
   deploy-web:
     needs:
