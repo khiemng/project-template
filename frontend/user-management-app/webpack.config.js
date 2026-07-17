@@ -21,9 +21,9 @@ const mfConfig = withModuleFederationPlugin({
       strictVersion: false,
     },
   },
-  // remotes: {
-  //   'mf-host': 'http://localhost:4200/remoteEntry.js',
-  // },
+  remotes: {
+    'mf-host': '/remoteEntry.js',
+  },
 });
 
 module.exports = {
