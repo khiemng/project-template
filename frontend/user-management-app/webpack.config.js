@@ -1,5 +1,13 @@
 const { shareAll, withModuleFederationPlugin } = require('@angular-architects/module-federation/webpack');
 
+const isServeScript = typeof process !== 'undefined'
+  && typeof process.env?.npm_lifecycle_event === 'string'
+  && process.env.npm_lifecycle_event.startsWith('start');
+
+const mfHostRemote = isServeScript
+  ? 'http://localhost:4200/remoteEntry.js'
+  : '/remoteEntry.js';
+
 const mfConfig = withModuleFederationPlugin({
   name: 'user-management-app',
   filename: 'remoteEntry.js',
@@ -22,7 +30,7 @@ const mfConfig = withModuleFederationPlugin({
     },
   },
   remotes: {
-    'mf-host': '/remoteEntry.js',
+    'mf-host': mfHostRemote,
   },
 });
 
