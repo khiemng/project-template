@@ -11,7 +11,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Serilog;
 using Serilog.Events;
-using Microsoft.AspNetCore.DataProtection;
 using System.Threading.RateLimiting;
 
 internal class Program
@@ -66,18 +65,6 @@ internal class Program
                 .AddSignInManager()
                 .AddEntityFrameworkStores<IdentityAdminDbContext>()
                 .AddDefaultTokenProviders();
-
-            // DataProtection MUST be registered before builder.Build()
-            var home = Environment.GetEnvironmentVariable("HOME");
-            var keyPath = string.IsNullOrWhiteSpace(home)
-                ? Path.Combine(builder.Environment.ContentRootPath, "DataProtection-Keys")
-                : Path.Combine(home, "ASP.NET", "DataProtection-Keys");
-
-            Directory.CreateDirectory(keyPath);
-
-            builder.Services.AddDataProtection()
-                .PersistKeysToFileSystem(new DirectoryInfo(keyPath))
-                .SetApplicationName("IdentityAdmin.Web");
 
             builder.Services.AddAuthentication(options =>
             {

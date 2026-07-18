@@ -78,8 +78,6 @@ builder.Host.UseSerilog();
 
 builder.Services.AddControllers();
 
-builder.Services.AddDataProtection();
-
 builder.Services.AddSwaggerDocumentation();
 
 builder.Services.AddOpenApi();

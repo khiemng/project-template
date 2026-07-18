@@ -2,6 +2,7 @@
 using IdentityAdmin.Infrastructure.Contexts;
 using IdentityAdmin.Infrastructure.Services.Email;
 using IdentityAdmin.SharedKernel.Contexts;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +13,8 @@ namespace IdentityAdmin.Infrastructure.Extensions
 {
     public static class DependencyInjection
     {
+        private const string DefaultDataProtectionApplicationName = "IdentityAdmin";
+
         /// <summary>
         /// Registers infrastructure services such as IEmailService.
         /// </summary>
@@ -32,6 +35,10 @@ namespace IdentityAdmin.Infrastructure.Extensions
             );
 
             services.AddScoped<IIdentityAdminDbContext, IdentityAdminDbContext>();
+
+            services.AddDataProtection()
+                .PersistKeysToDbContext<IdentityAdminDbContext>()
+                .SetApplicationName(configuration["DataProtection:ApplicationName"] ?? DefaultDataProtectionApplicationName);
 
             services.AddOpenIddict()
                 .AddCore(options =>
