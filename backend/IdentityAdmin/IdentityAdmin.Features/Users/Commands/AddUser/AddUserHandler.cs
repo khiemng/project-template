@@ -82,7 +82,7 @@ namespace IdentityAdmin.Features.Users.Commands.AddUser
                         await _dbContext.SaveChangesAsync(cancellationToken);
                     }
 
-#if DEBUG
+#if !DEBUG
                     var createdUser = await _userManager.FindByIdAsync(user.Id.ToString());
                     if (createdUser != null)
                     {
