@@ -346,6 +346,7 @@ namespace IdentityAdmin.Web.Controllers
         [HttpGet(AppStrings.Routes.RequestResetPassword)]
         public IActionResult RequestResetPassword()
         {
+            _logger.LogInformation("Password reset request page opened.");
             return View(new ResetPasswordViewModel());
         }
 
@@ -354,9 +355,14 @@ namespace IdentityAdmin.Web.Controllers
         [EnableRateLimiting("password-reset")]
         public async Task<IActionResult> RequestResetPassword(ResetPasswordViewModel model)
         {
+            _logger.LogInformation(
+                "Password reset request submitted. Email: {Email}",
+                model.Email);
+
             if (string.IsNullOrWhiteSpace(model.Email))
             {
                 ModelState.AddModelError(string.Empty, AppStrings.Errors.PleaseEnterEmailOrUsername);
+                _logger.LogWarning("Password reset request rejected because email is empty.");
                 return View(model);
             }
 
@@ -364,14 +370,30 @@ namespace IdentityAdmin.Web.Controllers
 
             TempData["Success"] = AppStrings.Success.ResetLinkSent;
 
+            _logger.LogInformation(
+                "Password reset link request completed. Email: {Email}",
+                model.Email);
+
             return RedirectToAction("RequestResetPassword");
         }
 
         [HttpGet(AppStrings.Routes.ResetPassword)]
         public IActionResult ResetPassword(string email, string token)
         {
+            _logger.LogInformation(
+                "Password reset link opened. Email: {Email}, TokenLength: {TokenLength}",
+                email,
+                token?.Length ?? 0);
+
             if (string.IsNullOrEmpty(token) || string.IsNullOrEmpty(email))
+            {
+                _logger.LogWarning(
+                    "Password reset link rejected because email or token is missing. Email: {Email}, TokenLength: {TokenLength}",
+                    email,
+                    token?.Length ?? 0);
+
                 return BadRequest(AppStrings.Errors.InvalidTokenOrEmail);
+            }
 
             return View(new ResetPasswordViewModel { Token = token, Email = email });
         }
@@ -380,12 +402,29 @@ namespace IdentityAdmin.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
         {
+            _logger.LogInformation(
+                "Password reset submitted. Email: {Email}, TokenLength: {TokenLength}, NewPasswordLength: {NewPasswordLength}, ConfirmPasswordLength: {ConfirmPasswordLength}",
+                model.Email,
+                model.Token?.Length ?? 0,
+                model.NewPassword?.Length ?? 0,
+                model.ConfirmPassword?.Length ?? 0);
+
             if (!ModelState.IsValid || string.IsNullOrEmpty(model.Token) || string.IsNullOrEmpty(model.Email))
+            {
+                _logger.LogWarning(
+                    "Password reset rejected because model state is invalid or token/email is missing. Email: {Email}, TokenLength: {TokenLength}",
+                    model.Email,
+                    model.Token?.Length ?? 0);
+
                 return View(model);
+            }
 
             if (model.NewPassword != model.ConfirmPassword)
             {
                 ModelState.AddModelError(string.Empty, AppStrings.Errors.PasswordsDoNotMatch);
+                _logger.LogWarning(
+                    "Password reset rejected because passwords do not match. Email: {Email}",
+                    model.Email);
                 return View(model);
             }
 
@@ -400,9 +439,22 @@ namespace IdentityAdmin.Web.Controllers
             {
                 TempData["Success"] = AppStrings.Success.PasswordResetSuccess;
                 var shellAppUrl = _configuration[AppStrings.ConfigKeys.ShellApp];
+
+                _logger.LogInformation(
+                    "Password reset succeeded. Email: {Email}, RedirectUrl: {RedirectUrl}",
+                    model.Email,
+                    shellAppUrl);
+
                 await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 return Redirect(shellAppUrl ?? "/");
             }
+
+            var errors = string.Join("; ", resetPasswordResult.Errors.Select(error => error.Description));
+
+            _logger.LogWarning(
+                "Password reset failed. Email: {Email}, Errors: {Errors}",
+                model.Email,
+                errors);
 
             ModelState.AddModelError(string.Empty, AppStrings.Errors.ResetFailed);
             return View(model);
