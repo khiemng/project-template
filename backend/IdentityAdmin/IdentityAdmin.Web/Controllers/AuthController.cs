@@ -176,6 +176,11 @@ namespace IdentityAdmin.Web.Controllers
         //[HttpGet("~/Account/Login")]
         public IActionResult Login([FromQuery(Name = "returnUrl")] string? returnUrl)
         {
+            _logger.LogInformation(
+                "Login page opened. ReturnUrl: {ReturnUrl}, TraceIdentifier: {TraceIdentifier}",
+                returnUrl,
+                HttpContext.TraceIdentifier);
+
             if (string.IsNullOrEmpty(returnUrl) || !IsReturnUrlAllowed(returnUrl))
                 return BadRequest(AppStrings.Errors.DirectLoginNotAllowed);
 
