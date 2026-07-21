@@ -410,7 +410,7 @@ namespace IdentityAdmin.Web.Controllers
         }
 
         [HttpPost(AppStrings.Routes.ResetPassword)]
-        //[ValidateAntiForgeryToken]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
         {
             _logger.LogInformation(
