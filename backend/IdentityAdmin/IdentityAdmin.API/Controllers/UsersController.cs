@@ -53,6 +53,8 @@ namespace IdentityAdmin.API.Controllers
         ])]
         public async Task<IActionResult> GetAll()
         {
+            _logger.LogInformation("Trigger: Get All User");
+
             var result = await _mediator.Send(new GetAllUsersQuery());
 
             return Ok(result);
