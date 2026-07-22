@@ -183,3 +183,10 @@ jobs:
           az webapp restart \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME"
+
+      - name: Log Web deployment success
+        if: success()
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
+        run: |
+          echo "::notice::Azure deployment succeeded: IdentityAdmin.Web deployed to ${AZURE_APP_NAME} (Development)."
