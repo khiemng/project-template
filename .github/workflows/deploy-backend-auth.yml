@@ -40,8 +40,26 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Always deploy the latest Web package for successful pushes on development.
-          web_changed=true
+          web_changed=false
+
+          if git rev-parse HEAD^ >/dev/null 2>&1; then
+            changed_files="$(git diff --name-only HEAD^ HEAD)"
+          else
+            changed_files="$(git ls-tree -r --name-only HEAD)"
+          fi
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+
+            case "$file" in
+              backend/IdentityAdmin/IdentityAdmin.Web/*)
+                web_changed=true
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*|backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
+                web_changed=true
+                ;;
+            esac
+          done <<< "$changed_files"
 
           echo "web_changed=$web_changed" >> "$GITHUB_OUTPUT"
 
