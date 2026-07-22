@@ -143,6 +143,13 @@ internal class Program
                 app.UseHsts();
             }
 
+            app.Use(async (context, next) =>
+            {
+                Log.Information("Incoming request: {Method} {Path}", context.Request.Method, context.Request.Path);
+                await next();
+            });
+
+            app.UseSerilogRequestLogging();
             app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseCors();
