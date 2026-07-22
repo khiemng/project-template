@@ -42,8 +42,7 @@ jobs:
           set -euo pipefail
 
           db_changed=false
-          # Always deploy the latest API package for successful pushes on development.
-          api_changed=true
+          api_changed=false
 
           if git rev-parse HEAD^ >/dev/null 2>&1; then
             changed_files="$(git diff --name-only HEAD^ HEAD)"
@@ -58,6 +57,12 @@ jobs:
               backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
                 db_changed=true
                 continue
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.API/*)
+                api_changed=true
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*|backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
+                api_changed=true
                 ;;
             esac
           done <<< "$changed_files"
