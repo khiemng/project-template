@@ -176,7 +176,10 @@ namespace IdentityAdmin.Web.Controllers
         //[HttpGet("~/Account/Login")]
         public IActionResult Login([FromQuery(Name = "returnUrl")] string? returnUrl)
         {
-            Serilog.Log.Information("=== ENTER RequestResetPassword ===");
+            _logger.LogInformation(
+                "Entered Login GET endpoint. ReturnUrl: {ReturnUrl}, TraceIdentifier: {TraceIdentifier}",
+                returnUrl,
+                HttpContext.TraceIdentifier);
 
             _logger.LogInformation(
                 "Login page opened. ReturnUrl: {ReturnUrl}, TraceIdentifier: {TraceIdentifier}",
