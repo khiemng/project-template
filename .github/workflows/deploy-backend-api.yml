@@ -227,3 +227,15 @@ jobs:
               ConnectionStrings__DefaultConnection="$DB_CONNECTION" \
               JwtBearer__Authority="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net" \
               JwtBearer__ValidIssuer="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net/"
+
+      - name: Log API deployment success
+        if: success() && needs.resolve-scope.outputs.api_changed == 'true'
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
+        run: |
+          echo "::notice::Azure deployment succeeded: IdentityAdmin.API deployed to ${AZURE_APP_NAME} (Development)."
+
+      - name: Log DB migration success
+        if: success() && needs.resolve-scope.outputs.db_changed == 'true'
+        run: |
+          echo "::notice::Azure SQL migration succeeded for Development environment."

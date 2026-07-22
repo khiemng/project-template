@@ -225,6 +225,11 @@ jobs:
           connection-string: ${{ secrets.DB_CONNECTION_PROD }}
           path: artifacts/identityadmin.sql
 
+      - name: Log production DB migration success
+        if: success()
+        run: |
+          echo "::notice::Production deployment succeeded: SQL migration applied successfully."
+
   deploy-api:
     needs:
       - resolve-source
@@ -322,6 +327,13 @@ jobs:
               ConnectionStrings__DefaultConnection="$DB_CONNECTION" \
               JwtBearer__Authority="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net" \
               JwtBearer__ValidIssuer="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net/"
+
+      - name: Log production API deployment success
+        if: success()
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_PROD_NAME }}
+        run: |
+          echo "::notice::Production deployment succeeded: IdentityAdmin.API deployed to ${AZURE_APP_NAME}."
 
   deploy-web:
     needs:
@@ -437,6 +449,13 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_NAME"
 
+      - name: Log production Web deployment success
+        if: success()
+        env:
+          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_PROD_NAME }}
+        run: |
+          echo "::notice::Production deployment succeeded: IdentityAdmin.Web deployed to ${AZURE_APP_NAME}."
+
   smoke-test-api:
     needs:
       - resolve-source
@@ -454,6 +473,11 @@ jobs:
           fi
           curl --fail --silent --show-error "${API_BASE_URL%/}/swagger/index.html" > /dev/null
 
+      - name: Log API smoke test success
+        if: success()
+        run: |
+          echo "::notice::Production smoke test succeeded: API endpoint is reachable."
+
   smoke-test-web:
     needs:
       - resolve-source
@@ -470,3 +494,8 @@ jobs:
             exit 1
           fi
           curl --fail --silent --show-error "${WEB_BASE_URL%/}/" > /dev/null
+
+      - name: Log Web smoke test success
+        if: success()
+        run: |
+          echo "::notice::Production smoke test succeeded: Web endpoint is reachable."
