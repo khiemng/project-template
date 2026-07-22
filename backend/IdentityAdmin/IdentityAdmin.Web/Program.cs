@@ -6,8 +6,8 @@ using IdentityAdmin.Web.Data;
 using IdentityAdmin.Web.Extensions;
 using IdentityAdmin.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Serilog;
 using Serilog.Events;
@@ -19,32 +19,25 @@ internal class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // Logging folder configuration
-        var configuredLogFolder = builder.Configuration["Logging:LogFolder:Path"];
-        var defaultSegments = builder.Configuration.GetSection("Logging:DefaultLogFolderSegments").Get<string[]>()
-                              ?? new[] { "Logs", "IdentityAdmin.Web" };
+        var (logFilePath, fallbackUsed) = ResolveLogFilePath(builder.Configuration, builder.Environment.ContentRootPath);
 
-        var pathParts = new List<string> { AppContext.BaseDirectory };
-        pathParts.AddRange(defaultSegments);
-
-        var logFolder = string.IsNullOrWhiteSpace(configuredLogFolder)
-            ? Path.Combine(pathParts.ToArray())
-            : configuredLogFolder;
-
-        Directory.CreateDirectory(logFolder);
-
-        var logFileName = builder.Configuration["Logging:LogFileName"] ?? "identityadmin_web-log-.txt";
+        var defaultLevel = ParseLogLevel(builder.Configuration["Logging:LogLevel:Default"], LogEventLevel.Information);
+        var microsoftLevel = ParseLogLevel(builder.Configuration["Logging:LogLevel:Microsoft"], LogEventLevel.Warning);
+        var aspnetLevel = ParseLogLevel(builder.Configuration["Logging:LogLevel:Microsoft.AspNetCore"], LogEventLevel.Warning);
 
         Log.Logger = new LoggerConfiguration()
-            .MinimumLevel.Information()
-            .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+            .MinimumLevel.Is(defaultLevel)
+            .MinimumLevel.Override("Microsoft", microsoftLevel)
+            .MinimumLevel.Override("Microsoft.AspNetCore", aspnetLevel)
             .Enrich.FromLogContext()
+            .WriteTo.Console()
             .WriteTo.File(
-                path: Path.Combine(logFolder, logFileName),
+                path: logFilePath,
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}",
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: 31,
-                rollOnFileSizeLimit: true)
+                rollOnFileSizeLimit: true,
+                shared: true)
             .CreateLogger();
 
         builder.Host.UseSerilog();
@@ -52,6 +45,11 @@ internal class Program
         try
         {
             Log.Information("Starting IdentityAdmin.Web host");
+            Log.Information("Serilog file path: {LogFilePath}", logFilePath);
+            if (fallbackUsed)
+            {
+                Log.Warning("Configured log folder was not writable. Using fallback folder for file sink.");
+            }
 
             builder.Services.AddControllersWithViews();
             builder.Services.AddIdentityAdminFeature();
@@ -78,7 +76,6 @@ internal class Program
                 options.Cookie.SameSite = SameSiteMode.None;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             });
-            // .AddNegotiate() removed � not supported on Linux (Azure App Service)
 
             var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
             if (corsOrigins.Length == 0)
@@ -98,8 +95,6 @@ internal class Program
             });
 
             builder.Services.AddConfiguredOpenIddict(builder.Configuration, builder.Environment);
-
-            //builder.Services.AddHostedService<TestDataWorker>();
             builder.Services.AddScoped<IPostLogoutRedirectUriService, PostLogoutRedirectUriService>();
 
             builder.Services.AddRateLimiter(options =>
@@ -171,6 +166,38 @@ internal class Program
         {
             Log.Information("Shutting down IdentityAdmin.Web host");
             Log.CloseAndFlush();
+        }
+    }
+
+    private static LogEventLevel ParseLogLevel(string? value, LogEventLevel fallback)
+    {
+        return Enum.TryParse<LogEventLevel>(value, true, out var level) ? level : fallback;
+    }
+
+    private static (string LogFilePath, bool FallbackUsed) ResolveLogFilePath(IConfiguration configuration, string contentRootPath)
+    {
+        var configuredLogFolder = configuration["Logging:LogFolder:Path"];
+        var defaultSegments = configuration.GetSection("Logging:DefaultLogFolderSegments").Get<string[]>()
+                              ?? new[] { "Logs", "IdentityAdmin.Web" };
+        var logFileName = configuration["Logging:LogFileName"] ?? "identityadmin_web-log-.txt";
+
+        var defaultLocalFolder = Path.Combine(new[] { contentRootPath }.Concat(defaultSegments).ToArray());
+        var defaultAzureLinuxFolder = "/home/LogFiles/identityadmin.web";
+        var fallbackFolder = defaultLocalFolder;
+
+        var resolvedLogFolder = string.IsNullOrWhiteSpace(configuredLogFolder)
+            ? (OperatingSystem.IsLinux() ? defaultAzureLinuxFolder : defaultLocalFolder)
+            : configuredLogFolder;
+
+        try
+        {
+            Directory.CreateDirectory(resolvedLogFolder);
+            return (Path.Combine(resolvedLogFolder, logFileName), false);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
+        {
+            Directory.CreateDirectory(fallbackFolder);
+            return (Path.Combine(fallbackFolder, logFileName), true);
         }
     }
 }
