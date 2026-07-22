@@ -78,8 +78,6 @@ builder.Host.UseSerilog();
 
 builder.Services.AddControllers();
 
-builder.Services.AddDataProtection();
-
 builder.Services.AddSwaggerDocumentation();
 
 builder.Services.AddOpenApi();
@@ -180,37 +178,49 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseStaticFiles();
-
 app.UseHttpsRedirection();
-
 app.UseCors();
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 var applyMigrations = app.Configuration.GetValue("ApplyMigrations", false);
 var applySeedData = app.Configuration.GetValue("ApplySeedData", false);
 
-if (applyMigrations || applySeedData)
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
     try
     {
         var identityContext = scope.ServiceProvider.GetRequiredService<IIdentityAdminDbContext>();
+        var shouldSeedData = applySeedData || await ShouldSeedDataAsync(identityContext);
 
-        if (identityContext is DbContext db && applyMigrations)
+        logger.LogInformation(
+            "Startup initialization config. Environment={EnvironmentName}, ApplyMigrations={ApplyMigrations}, ApplySeedData={ApplySeedData}, ShouldSeedData={ShouldSeedData}",
+            app.Environment.EnvironmentName,
+            applyMigrations,
+            applySeedData,
+            shouldSeedData);
+
+        if (applyMigrations)
         {
-            logger.LogInformation("Applying EF Core migrations...");
-            await db.Database.MigrateAsync();
+            if (identityContext is DbContext db)
+            {
+                logger.LogInformation("Applying EF Core migrations...");
+                await db.Database.MigrateAsync();
+            }
         }
 
-        if (applySeedData)
+        if (shouldSeedData)
         {
+            logger.LogInformation("Seeding default identity data...");
             await DataSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, logger);
+        }
+
+        if (!applyMigrations && !shouldSeedData)
+        {
+            logger.LogInformation("Skipping startup migrations and seed data because no initialization action is required.");
         }
     }
     catch (Exception ex)
@@ -220,5 +230,22 @@ if (applyMigrations || applySeedData)
 }
 
 app.Run();
+
+static async Task<bool> ShouldSeedDataAsync(IIdentityAdminDbContext identityContext)
+{
+    var hasUsers = await identityContext.ApplicationUsers.AnyAsync();
+    var hasRoles = await identityContext.ApplicationRoles.AnyAsync();
+    var hasGroups = await identityContext.RbacGroups.AnyAsync();
+    var hasApplications = await identityContext.RbacApplication.AnyAsync();
+    var hasPermissions = await identityContext.RbacPermission.AnyAsync();
+    var hasRolePermissions = await identityContext.RbacRolePermissions.AnyAsync();
+
+    return !hasUsers
+        || !hasRoles
+        || !hasGroups
+        || !hasApplications
+        || !hasPermissions
+        || !hasRolePermissions;
+}
 
 public partial class Program;

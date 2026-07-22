@@ -1,5 +1,6 @@
 ﻿using IdentityAdmin.Domain.Users;
 using IdentityAdmin.SharedKernel.Contexts;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,8 @@ namespace IdentityAdmin.Infrastructure.Contexts
 {
     public class IdentityAdminDbContext : 
         IdentityDbContext<ApplicationUser, ApplicationRole, Guid>,
-        IIdentityAdminDbContext
+        IIdentityAdminDbContext,
+        IDataProtectionKeyContext
     {
         private IDbContextTransaction? _currentTransaction;
         public IDbContextTransaction? CurrentTransaction => _currentTransaction;
@@ -23,6 +25,7 @@ namespace IdentityAdmin.Infrastructure.Contexts
         public DbSet<RbacApplication> RbacApplication { get; set; }
         public DbSet<RbacPermission> RbacPermission { get; set; }
         public DbSet<RbacRolePermission> RbacRolePermissions { get; set; }
+        public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
         public DbSet<OpenIddictEntityFrameworkCoreApplication> OpenIddictApplications { get; set; }
         public DbSet<OpenIddictEntityFrameworkCoreAuthorization> OpenIddictAuthorizations { get; set; }
         public DbSet<OpenIddictEntityFrameworkCoreScope> OpenIddictScopes { get; set; }

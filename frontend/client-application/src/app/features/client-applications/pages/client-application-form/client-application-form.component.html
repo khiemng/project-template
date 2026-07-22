@@ -2,19 +2,38 @@
   <div class="card shadow-sm">
     <div class="card-header px-4 px-lg-5 py-3">
       <div>
-        <p class="text-uppercase text-muted small fw-semibold mb-2">Remote Placeholder</p>
+        <p class="text-uppercase text-muted small fw-semibold mb-2">OpenIddict</p>
         <h2 class="h3 mb-2">{{ isEditMode() ? 'Edit Client Application' : 'Create Client Application' }}</h2>
         <p class="text-secondary mb-0">
-          This scaffold keeps the routing and form surface in place so the next pass can connect the real API, validation messages, and store state.
+          Configure the application details and redirect settings that will be saved for this client.
         </p>
       </div>
     </div>
     <div class="card-body p-4 p-lg-5">
+      @if (errorMessage) {
+        <div class="alert alert-danger mb-4" role="alert">{{ errorMessage }}</div>
+      }
+
+      @if (generatedClientSecret) {
+        <div class="alert alert-warning generated-secret mb-4" role="alert">
+          <div class="fw-semibold mb-2">Generated client secret</div>
+          <p class="mb-2">Store this secret now. The backend only returns it at creation time.</p>
+          <code class="secret-value">{{ generatedClientSecret }}</code>
+        </div>
+      }
+
       <div class="border-bottom pb-3 mb-4">
         <h3 class="h6 mb-1">Application Details</h3>
-        <p class="text-muted mb-0">Configure the client metadata used by the placeholder application flow.</p>
+        <p class="text-muted mb-0">Configure the client metadata used by the OpenIddict application flow.</p>
       </div>
-      <form class="row g-3" [formGroup]="form">
+
+      @if (isLoading) {
+        <div class="d-flex align-items-center gap-3 text-secondary py-4">
+          <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div>
+          <span>Loading application details...</span>
+        </div>
+      } @else {
+      <form class="row g-3" [formGroup]="form" (ngSubmit)="save()">
         <div class="col-12 col-md-6">
           <label class="form-label" for="clientId">Client Id</label>
           <input id="clientId" type="text" class="form-control" formControlName="clientId" />
@@ -31,6 +50,9 @@
             <option value="confidential">Confidential</option>
             <option value="public">Public</option>
           </select>
+          @if (isEditMode()) {
+            <div class="form-text">Client type is fixed after creation because the backend update contract does not change it.</div>
+          }
         </div>
 
         <div class="col-12 col-md-6">
@@ -39,19 +61,57 @@
             <option value="explicit">Explicit</option>
             <option value="systematic">Systematic</option>
             <option value="implicit">Implicit</option>
+            <option value="external">External</option>
           </select>
         </div>
 
         <div class="col-12">
-          <label class="form-label" for="redirectUri">Redirect Uri</label>
-          <input id="redirectUri" type="url" class="form-control" formControlName="redirectUri" />
+          <label class="form-label" for="redirectUrisText">Redirect Uris</label>
+          <textarea id="redirectUrisText" rows="4" class="form-control font-monospace" formControlName="redirectUrisText"></textarea>
+          <div class="form-text">One absolute URI per line.</div>
         </div>
+
+        <div class="col-12">
+          <label class="form-label" for="postLogoutRedirectUrisText">Post Logout Redirect Uris</label>
+          <textarea id="postLogoutRedirectUrisText" rows="3" class="form-control font-monospace" formControlName="postLogoutRedirectUrisText"></textarea>
+          <div class="form-text">Optional. One absolute URI per line.</div>
+        </div>
+
+        <div class="col-12">
+          <label class="form-label" for="permissionsText">Permissions</label>
+          <textarea id="permissionsText" rows="8" class="form-control font-monospace" formControlName="permissionsText"></textarea>
+          <div class="form-text">Use OpenIddict permission values, one per line.</div>
+        </div>
+
+        <div class="col-12 col-md-6">
+          <div class="form-check form-switch mt-2">
+            <input id="requirePkce" class="form-check-input" type="checkbox" formControlName="requirePkce" />
+            <label class="form-check-label" for="requirePkce">Require PKCE</label>
+          </div>
+        </div>
+
+        @if (!isEditMode()) {
+          <div class="col-12 col-md-6">
+            <label class="form-label" for="clientSecret">Client Secret</label>
+            <input id="clientSecret" type="text" class="form-control" formControlName="clientSecret" />
+            <div class="form-text">Optional for confidential clients. Leave empty to let the backend generate one.</div>
+          </div>
+        } @else if (hasClientSecret) {
+          <div class="col-12 col-md-6">
+            <div class="secret-chip border rounded p-3 h-100 d-flex align-items-center text-secondary">
+              This application currently has a client secret configured.
+            </div>
+          </div>
+        }
 
         <div class="col-12 d-flex flex-column flex-sm-row justify-content-between gap-2 pt-2">
           <a class="btn btn-outline-secondary" routerLink="/applications">Back to list</a>
-          <button type="button" class="btn btn-primary" [disabled]="form.invalid">Save placeholder</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || isSaving">
+            {{ isSaving ? 'Saving...' : (isEditMode() ? 'Save Changes' : 'Create Application') }}
+          </button>
         </div>
       </form>
+      }
     </div>
   </div>
 </section>

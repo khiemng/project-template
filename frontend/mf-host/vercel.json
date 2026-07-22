@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npx ng build --configuration production",
+  "buildCommand": "npm run build:vercel",
   "outputDirectory": "dist/mf-host",
   "installCommand": "npm ci --legacy-peer-deps",
   "framework": null,

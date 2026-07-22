@@ -1,0 +1,182 @@
+name: Backend CI Pipeline
+
+on:
+  push:
+    branches: [ development, main ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+      - '.github/actions/setup-dotnet-cache/action.yml'
+  pull_request:
+    branches: [ development, main ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+      - '.github/actions/setup-dotnet-cache/action.yml'
+
+concurrency:
+  group: backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '9.0.x'
+  API_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.API/IdentityAdmin.API.csproj'
+  TEST_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.UnitTest/IdentityAdmin.UnitTest.csproj'
+  WEB_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.Web/IdentityAdmin.Web.csproj'
+  MIGRATION_PROJECT: 'backend/IdentityAdmin/IdentityAdmin.Infrastructure/IdentityAdmin.Infrastructure.csproj'
+  API_PUBLISH_DIR: './publish/api'
+  WEB_PUBLISH_DIR: './publish/web'
+  RUNTIME_IDENTIFIER: 'linux-x64'
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      db_changed: ${{ steps.detect.outputs.db_changed }}
+      api_changed: ${{ steps.detect.outputs.api_changed }}
+      web_changed: ${{ steps.detect.outputs.web_changed }}
+      should_publish_artifacts: ${{ steps.detect.outputs.should_publish_artifacts }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect backend scope
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          db_changed=false
+          api_changed=false
+          web_changed=false
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base_sha="${{ github.event.pull_request.base.sha }}"
+            head_sha="${{ github.event.pull_request.head.sha }}"
+          else
+            base_sha="${{ github.event.before }}"
+            head_sha="${{ github.sha }}"
+          fi
+
+          if [ -z "$base_sha" ] || [ "$base_sha" = "0000000000000000000000000000000000000000" ]; then
+            if git rev-parse HEAD^ >/dev/null 2>&1; then
+              base_sha="$(git rev-parse HEAD^)"
+            else
+              base_sha=""
+            fi
+          fi
+
+          if [ -n "$base_sha" ]; then
+            changed_files="$(git diff --name-only "$base_sha" "$head_sha")"
+          else
+            changed_files="$(git ls-tree -r --name-only "$head_sha")"
+          fi
+
+          echo "$changed_files"
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+
+            case "$file" in
+              backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
+                db_changed=true
+                continue
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.API/*)
+                api_changed=true
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.Web/*)
+                web_changed=true
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*)
+                api_changed=true
+                web_changed=true
+                ;;
+              backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
+                api_changed=true
+                web_changed=true
+                ;;
+            esac
+          done <<< "$changed_files"
+
+          if [ "${{ github.event_name }}" = "push" ]; then
+            should_publish_artifacts=true
+          else
+            should_publish_artifacts=false
+          fi
+
+          echo "db_changed=$db_changed" >> "$GITHUB_OUTPUT"
+          echo "api_changed=$api_changed" >> "$GITHUB_OUTPUT"
+          echo "web_changed=$web_changed" >> "$GITHUB_OUTPUT"
+          echo "should_publish_artifacts=$should_publish_artifacts" >> "$GITHUB_OUTPUT"
+
+      - name: Print scope
+        run: |
+          echo "db_changed=${{ steps.detect.outputs.db_changed }}"
+          echo "api_changed=${{ steps.detect.outputs.api_changed }}"
+          echo "web_changed=${{ steps.detect.outputs.web_changed }}"
+
+  build-api:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.api_changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET and cache NuGet
+        uses: ./.github/actions/setup-dotnet-cache
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache-key: ${{ runner.os }}-dotnet-${{ env.DOTNET_VERSION }}-nuget-backend-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: |
+            ${{ runner.os }}-dotnet-${{ env.DOTNET_VERSION }}-nuget-backend-
+            ${{ runner.os }}-dotnet-nuget-backend-
+
+      - name: Restore API test dependencies
+        run: dotnet restore ${{ env.TEST_PROJECT }}
+
+      - name: Build API test project
+        run: dotnet build ${{ env.TEST_PROJECT }} --configuration Release --no-restore
+
+      - name: Test API
+        run: dotnet test ${{ env.TEST_PROJECT }} --configuration Release --no-build --verbosity normal
+
+      - name: Log API build success
+        if: success()
+        run: |
+          echo "::notice::Backend CI succeeded: API build/test completed successfully."
+
+  build-web:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.web_changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup .NET and cache NuGet
+        uses: ./.github/actions/setup-dotnet-cache
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+          cache-key: ${{ runner.os }}-dotnet-${{ env.DOTNET_VERSION }}-nuget-backend-${{ hashFiles('backend/IdentityAdmin/**/*.csproj', 'backend/IdentityAdmin/**/*.props', 'backend/IdentityAdmin/**/*.targets', 'backend/IdentityAdmin/IdentityAdmin.sln') }}
+          restore-keys: |
+            ${{ runner.os }}-dotnet-${{ env.DOTNET_VERSION }}-nuget-backend-
+            ${{ runner.os }}-dotnet-nuget-backend-
+
+      - name: Restore Web dependencies
+        run: dotnet restore ${{ env.WEB_PROJECT }} --runtime ${{ env.RUNTIME_IDENTIFIER }}
+
+      - name: Build Web
+        run: dotnet build ${{ env.WEB_PROJECT }} --configuration Release --no-restore
+
+      - name: Log Web build success
+        if: success()
+        run: |
+          echo "::notice::Backend CI succeeded: Web build completed successfully."
+
