@@ -372,3 +372,4 @@ cobertura.xml
 coverage-html/
 # Local overrides with secrets - never commit
 appsettings.Local.json
+backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/
