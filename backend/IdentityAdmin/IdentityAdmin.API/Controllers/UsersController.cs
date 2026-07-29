@@ -47,14 +47,10 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpGet]
         [RbacAuthorize([
-            PermissionKeys.IdentityAdmin.UserManagement.Read,
-            PermissionKeys.IdentityAdmin.UserManagement.Write,
-            PermissionKeys.IdentityAdmin.UserManagement.Delete,
+            PermissionKeys.IdentityAdmin.UserManagement.Read
         ])]
         public async Task<IActionResult> GetAll()
         {
-            _logger.LogInformation("Trigger: Get All User");
-
             var result = await _mediator.Send(new GetAllUsersQuery());
 
             return Ok(result);
@@ -62,9 +58,7 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpGet("{id}")]
         [RbacAuthorize([
-            PermissionKeys.IdentityAdmin.UserManagement.Read,
-            PermissionKeys.IdentityAdmin.UserManagement.Write,
-            PermissionKeys.IdentityAdmin.UserManagement.Delete,
+            PermissionKeys.IdentityAdmin.UserManagement.Read
         ])]
         public async Task<IActionResult> Get(Guid id)
         {
@@ -79,8 +73,7 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpPut("{id}")]
         [RbacAuthorize([
-            PermissionKeys.IdentityAdmin.UserManagement.Write,
-            PermissionKeys.IdentityAdmin.UserManagement.Delete,
+            PermissionKeys.IdentityAdmin.UserManagement.Write
         ])]
         public async Task<IActionResult> Update([FromBody] UpdateUserCommand command)
         {
@@ -92,7 +85,6 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpDelete("{id}")]
         [RbacAuthorize([
-            PermissionKeys.IdentityAdmin.UserManagement.Write,
             PermissionKeys.IdentityAdmin.UserManagement.Delete,
         ])]
         public async Task<IActionResult> Delete(string id)
@@ -239,8 +231,7 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpPost("create-without-password")]
         [RbacAuthorize([
-            PermissionKeys.IdentityAdmin.UserManagement.Write,
-            PermissionKeys.IdentityAdmin.UserManagement.Delete,
+            PermissionKeys.IdentityAdmin.UserManagement.Write
         ])]
         public async Task<IActionResult> CreateWithoutPassword([FromBody] AddUserRequest request)
         {
@@ -261,9 +252,7 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpGet("{id}/details")]
         [RbacAuthorize([
-            PermissionKeys.IdentityAdmin.UserManagement.Read,
-            PermissionKeys.IdentityAdmin.UserManagement.Write,
-            PermissionKeys.IdentityAdmin.UserManagement.Delete,
+            PermissionKeys.IdentityAdmin.UserManagement.Read
         ])]
         public async Task<IActionResult> GetUserDetails(Guid id)
         {

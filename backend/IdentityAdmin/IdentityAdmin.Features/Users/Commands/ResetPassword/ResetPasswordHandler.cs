@@ -55,6 +55,9 @@ namespace IdentityAdmin.Features.Users.Commands.ResetPassword
                     await _userManager.UpdateAsync(user);
                 }
 
+                await _userManager.SetLockoutEndDateAsync(user, null);
+                await _userManager.ResetAccessFailedCountAsync(user);
+
                 return result;
             }
 

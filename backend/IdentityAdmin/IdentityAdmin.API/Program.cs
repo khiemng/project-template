@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Options;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -152,6 +153,10 @@ builder.Services.AddCors(options =>
 builder.Services.Configure<IdentityServerOptions>(
  builder.Configuration.GetSection("IdentityServer"));
 
+builder.Services
+    .AddOptions<SeedOptions>()
+    .Bind(builder.Configuration.GetSection("SeedData"));
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -215,7 +220,11 @@ using (var scope = app.Services.CreateScope())
         if (shouldSeedData)
         {
             logger.LogInformation("Seeding default identity data...");
-            await DataSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, logger);
+
+            var seedOptions = scope.ServiceProvider.GetRequiredService<IOptions<SeedOptions>>().Value;
+            ValidateSeedOptions(seedOptions);
+
+            await DataSeeder.SeedAsync(scope.ServiceProvider, seedOptions, logger);
         }
 
         if (!applyMigrations && !shouldSeedData)
@@ -246,6 +255,35 @@ static async Task<bool> ShouldSeedDataAsync(IIdentityAdminDbContext identityCont
         || !hasApplications
         || !hasPermissions
         || !hasRolePermissions;
+}
+
+static void ValidateSeedOptions(SeedOptions seedOptions)
+{
+    var defaultAdmin = seedOptions.DefaultAdmin;
+
+    if (defaultAdmin.Id == Guid.Empty)
+        throw new InvalidOperationException("SeedData:DefaultAdmin:Id is required.");
+
+    if (string.IsNullOrWhiteSpace(defaultAdmin.UserName))
+        throw new InvalidOperationException("SeedData:DefaultAdmin:UserName is required.");
+
+    if (string.IsNullOrWhiteSpace(defaultAdmin.Email))
+        throw new InvalidOperationException("SeedData:DefaultAdmin:Email is required.");
+
+    if (string.IsNullOrWhiteSpace(defaultAdmin.FirstName))
+        throw new InvalidOperationException("SeedData:DefaultAdmin:FirstName is required.");
+
+    if (string.IsNullOrWhiteSpace(defaultAdmin.LastName))
+        throw new InvalidOperationException("SeedData:DefaultAdmin:LastName is required.");
+
+    if (string.IsNullOrWhiteSpace(defaultAdmin.AuthenticationType))
+        throw new InvalidOperationException("SeedData:DefaultAdmin:AuthenticationType is required.");
+
+    if (string.IsNullOrWhiteSpace(defaultAdmin.Password))
+        throw new InvalidOperationException("SeedData:DefaultAdmin:Password is required.");
+
+    if (defaultAdmin.Roles is not { Length: > 0 })
+        throw new InvalidOperationException("SeedData:DefaultAdmin:Roles must contain at least one role.");
 }
 
 public partial class Program;
