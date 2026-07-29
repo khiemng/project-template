@@ -3,6 +3,7 @@ declare module 'mf-host/SharedAuthService' {
 
   export class SharedAuthService {
     getToken(): Observable<string>;
+    getIdentityClaims(): Observable<Record<string, unknown> | null>;
     logout(): Observable<unknown>;
   }
 }

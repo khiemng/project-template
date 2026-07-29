@@ -95,6 +95,7 @@ internal class Program
             });
 
             builder.Services.AddConfiguredOpenIddict(builder.Configuration, builder.Environment);
+            builder.Services.AddHostedService<TestDataWorker>();
             builder.Services.AddScoped<IPostLogoutRedirectUriService, PostLogoutRedirectUriService>();
 
             builder.Services.AddRateLimiter(options =>

@@ -6,6 +6,8 @@ import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ALERT_TYPE } from '@khiemng/mf-alert-contract';
 import { emitAlert } from '../../../shared/services/alert-client.service';
+import { SharedAuthService } from 'mf-host/SharedAuthService';
+import { hasUserManagementWriteAccess } from '../../../shared/helpers/user-management-access';
 
 interface BootstrapModalInstance {
   hide(): void;
@@ -36,12 +38,15 @@ export class UserListComponent implements OnInit {
   deleteError = '';
   confirmModalOpen = false;
   pendingDeleteId: string | null = null;
+  canManageUsers = false;
   private destroyRef = inject(DestroyRef);
   private userService = inject(UserService);
   private router = inject(Router);
+  private sharedAuthService = inject(SharedAuthService);
   private bootstrapWindow = window as BootstrapWindow;
 
   ngOnInit() {
+    this.loadAccess();
     this.loadUsers();
   }
 
@@ -66,10 +71,18 @@ export class UserListComponent implements OnInit {
   }
 
   deleteUser(id: string) {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     this.openConfirmModal(id);
   }
 
   openConfirmModal(id: string) {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     this.pendingDeleteId = id;
     this.confirmModalOpen = true;
     const el = document.getElementById('confirmDeleteModal') as HTMLElement | null;
@@ -94,7 +107,7 @@ export class UserListComponent implements OnInit {
   }
 
   confirmDelete() {
-    if (!this.pendingDeleteId) return;
+    if (!this.canManageUsers || !this.pendingDeleteId) return;
     this.deleteError = '';
     const id = this.pendingDeleteId;
     this.userService.delete(id).subscribe({
@@ -121,6 +134,16 @@ export class UserListComponent implements OnInit {
   }
 
   addUser() {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     this.router.navigate(['/users/create']);
+  }
+
+  private loadAccess() {
+    this.sharedAuthService.getIdentityClaims().subscribe(claims => {
+      this.canManageUsers = hasUserManagementWriteAccess(claims);
+    });
   }
 }

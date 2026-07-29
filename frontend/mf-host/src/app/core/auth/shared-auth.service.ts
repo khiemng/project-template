@@ -13,6 +13,10 @@ export class SharedAuthService {
     return of(this.oauthService.getAccessToken());
   }
 
+  getIdentityClaims(): Observable<Record<string, unknown> | null> {
+    return of(this.oauthService.getIdentityClaims() as Record<string, unknown> | null);
+  }
+
   logout(): Observable<unknown> {
     return from(this.oauthService.revokeTokenAndLogout());
   }

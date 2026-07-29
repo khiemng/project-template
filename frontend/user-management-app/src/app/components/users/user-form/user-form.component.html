@@ -146,6 +146,7 @@
                         type="checkbox"
                         class="form-check-input me-2"
                         [checked]="isRoleAssigned(node)"
+                        [disabled]="!canManageUsers"
                         (change)="toggleRole(node)"
                       />
                     }
@@ -196,7 +197,7 @@
           </div>
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2 mt-4">
-          <button type="submit" class="btn btn-primary">
+          <button type="submit" class="btn btn-primary" [disabled]="!canManageUsers || userForm.invalid || isSaving">
             {{ userId ? "Update" : "Create" }}
           </button>
           <a routerLink="/users" class="btn btn-secondary">Cancel</a>

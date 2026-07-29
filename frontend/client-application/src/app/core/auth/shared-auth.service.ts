@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { OAuthService } from 'angular-oauth2-oidc';
-import { Observable, of, from } from 'rxjs';
+import { Observable, defer, from, of } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -14,6 +14,13 @@ export class SharedAuthService {
   }
 
   logout(): Observable<unknown> {
-    return from(this.oauthService.revokeTokenAndLogout());
+    return defer(() => {
+      if (this.oauthService.revocationEndpoint) {
+        return from(this.oauthService.revokeTokenAndLogout({}, true));
+      }
+
+      this.oauthService.logOut();
+      return of(undefined);
+    });
   }
 }
