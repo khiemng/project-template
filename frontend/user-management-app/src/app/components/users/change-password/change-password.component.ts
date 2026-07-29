@@ -6,6 +6,7 @@ import { SharedAuthService } from 'mf-host/SharedAuthService';
 import { DecodeToken } from '../../../shared/helpers/decode-token';
 import { switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { hasUserManagementWriteAccess } from '../../../shared/helpers/user-management-access';
 
 @Component({
   selector: 'app-change-password',
@@ -17,6 +18,7 @@ export class ChangePasswordComponent implements OnInit {
   passwordForm!: FormGroup;
   changePasswordMessage = '';
   showLoginLink = false;
+  canManageUsers = false;
 
   fb = inject(FormBuilder);
   userService = inject(UserService);
@@ -28,6 +30,8 @@ export class ChangePasswordComponent implements OnInit {
       newPassword: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required]
     }, { validators: this.passwordsMatchValidator });
+
+    this.loadAccess();
   }
 
   passwordsMatchValidator(control: AbstractControl) {
@@ -37,6 +41,10 @@ export class ChangePasswordComponent implements OnInit {
   }
 
   changePassword() {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     if (this.passwordForm.invalid) {
       this.passwordForm.markAllAsTouched();
       return;
@@ -62,6 +70,16 @@ export class ChangePasswordComponent implements OnInit {
         console.log(err);
         this.changePasswordMessage = err?.error?.message || 'Change password failed';
         this.showLoginLink = false;
+      }
+    });
+  }
+
+  private loadAccess() {
+    this.sharedAuthService.getIdentityClaims().subscribe(claims => {
+      this.canManageUsers = hasUserManagementWriteAccess(claims);
+
+      if (!this.canManageUsers) {
+        this.passwordForm.disable({ emitEvent: false });
       }
     });
   }

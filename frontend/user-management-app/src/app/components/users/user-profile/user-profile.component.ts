@@ -11,6 +11,7 @@ import { environment } from '../../../../environments/environment';
 import { UserDataDto } from '../../../models/user-data-dto';
 import { emitAlert } from '../../../shared/services/alert-client.service';
 import { ALERT_TYPE } from '@khiemng/mf-alert-contract';
+import { hasUserManagementWriteAccess } from '../../../shared/helpers/user-management-access';
 
 @Component({
   selector: 'app-user-profile',
@@ -34,6 +35,7 @@ export class UserProfileComponent implements OnInit {
   avatarFile?: File;
 
   currentUserId?: string;
+  canManageUsers = false;
 
   readonly defaultAvatar = 'https://placehold.co/120x120?text=Avatar';
 
@@ -52,6 +54,7 @@ export class UserProfileComponent implements OnInit {
       email: ['', [Validators.required, Validators.email]],
     });
 
+    this.loadAccess();
     this.getUserInfo();
   }
 
@@ -90,10 +93,18 @@ export class UserProfileComponent implements OnInit {
   }
 
   triggerAvatarInput() {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     this.avatarInput.nativeElement.click();
   }
 
   onAvatarSelected(evt: Event) {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     const input = evt.target as HTMLInputElement;
     if (!input.files?.length) return;
     const file = input.files[0];
@@ -107,6 +118,7 @@ export class UserProfileComponent implements OnInit {
   }
 
   uploadAvatar() {
+    if (!this.canManageUsers) return;
     if (!this.currentUserId || !this.avatarFile) return;
     this.avatarUploading = true;
     this.userService.uploadAvatar(this.currentUserId, this.avatarFile).subscribe({
@@ -131,6 +143,7 @@ export class UserProfileComponent implements OnInit {
   }
 
   deleteAvatar() {
+    if (!this.canManageUsers) return;
     if (!this.currentUserId) return;
     this.avatarUploading = true;
     this.userService.deleteAvatar(this.currentUserId).subscribe({
@@ -150,6 +163,9 @@ export class UserProfileComponent implements OnInit {
   }
 
   updateProfile() {
+    if (!this.canManageUsers) {
+      return;
+    }
 
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
@@ -174,6 +190,16 @@ export class UserProfileComponent implements OnInit {
       error: (res) => {
         this.isSaving = false;
         emitAlert({ type: ALERT_TYPE.ERROR, message: res.message });
+      }
+    });
+  }
+
+  private loadAccess() {
+    this.sharedAuthService.getIdentityClaims().subscribe(claims => {
+      this.canManageUsers = hasUserManagementWriteAccess(claims);
+
+      if (!this.canManageUsers) {
+        this.profileForm.disable({ emitEvent: false });
       }
     });
   }

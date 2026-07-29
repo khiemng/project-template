@@ -1,4 +1,5 @@
 ﻿using IdentityAdmin.Domain.Users;
+using IdentityAdmin.API.Models;
 using IdentityAdmin.SharedKernel.Contexts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,28 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
 {
     public static class DataSeeder
     {
-        public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, ILogger logger)
+        private static class SeedIds
+        {
+            public static readonly Guid SystemGroup = Guid.Parse("11111111-1111-1111-1111-111111111101");
+            public static readonly Guid UserManagementApplication = Guid.Parse("11111111-1111-1111-1111-111111111102");
+            public static readonly Guid ClientAppsManagementApplication = Guid.Parse("11111111-1111-1111-1111-111111111103");
+
+            public static readonly Guid UserReadPermission = Guid.Parse("11111111-1111-1111-1111-111111111201");
+            public static readonly Guid UserWritePermission = Guid.Parse("11111111-1111-1111-1111-111111111202");
+            public static readonly Guid UserDeletePermission = Guid.Parse("11111111-1111-1111-1111-111111111203");
+            public static readonly Guid ClientReadPermission = Guid.Parse("11111111-1111-1111-1111-111111111204");
+            public static readonly Guid ClientWritePermission = Guid.Parse("11111111-1111-1111-1111-111111111205");
+            public static readonly Guid ClientDeletePermission = Guid.Parse("11111111-1111-1111-1111-111111111206");
+
+            public static readonly Guid UserManagementAdminRole = Guid.Parse("11111111-1111-1111-1111-111111111301");
+            public static readonly Guid UserManagementEditorRole = Guid.Parse("11111111-1111-1111-1111-111111111302");
+            public static readonly Guid UserManagementViewerRole = Guid.Parse("11111111-1111-1111-1111-111111111303");
+            public static readonly Guid ClientAppsManagementAdminRole = Guid.Parse("11111111-1111-1111-1111-111111111304");
+            public static readonly Guid ClientAppsManagementEditorRole = Guid.Parse("11111111-1111-1111-1111-111111111305");
+            public static readonly Guid ClientAppsManagementViewerRole = Guid.Parse("11111111-1111-1111-1111-111111111306");
+        }
+
+        public static async Task SeedAsync(IServiceProvider services, SeedOptions seedOptions, ILogger logger)
         {
             using var scope = services.CreateScope();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -19,8 +41,7 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             // -------------------------------
             var rbacGroups = new[]
             {
-                new RbacGroup { Code = "System", Name = "System", Description = "System Group" },
-                new RbacGroup { Code = "ProductCommunication", Name = "Product Communication", Description = "Product Communication Group" }
+                new RbacGroup { Id = SeedIds.SystemGroup, Code = "System", Name = "System", Description = "System Group" },
             };
 
             foreach (var g in rbacGroups)
@@ -32,28 +53,19 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             // 2️ Seed Applications
             // -------------------------------
             var systemGroup = await db.RbacGroups.FirstAsync(g => g.Code == "System");
-            var prodCommGroup = await db.RbacGroups.FirstAsync(g => g.Code == "ProductCommunication");
 
             await EnsureApplicationAsync(
                 db,
                 code: "UserManagement",
                 name: "User Management",
-                group: systemGroup);
+                group: systemGroup,
+                seedId: SeedIds.UserManagementApplication);
             await EnsureApplicationAsync(
                 db,
                 code: "ClientAppsManagement",
                 name: "Client Apps Management",
-                group: systemGroup);
-            await EnsureApplicationAsync(
-                db,
-                code: "BugReport",
-                name: "BugReport",
-                group: prodCommGroup);
-            await EnsureApplicationAsync(
-                db,
-                code: "Changelog",
-                name: "Changelog",
-                group: prodCommGroup);
+                group: systemGroup,
+                seedId: SeedIds.ClientAppsManagementApplication);
 
             await db.SaveChangesAsync();
 
@@ -65,25 +77,13 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
 
             var rbacPermissions = new[]
             {
-                new RbacPermission { Code = "Read", Name = "BugReport.Read", Description = "Read bug reports", RbacApplicationId = appDict["BugReport"].Id, RbacApplication = appDict["BugReport"] },
-                new RbacPermission { Code = "Write", Name = "BugReport.Write", Description = "Write bug reports", RbacApplicationId = appDict["BugReport"].Id, RbacApplication = appDict["BugReport"] },
-                new RbacPermission { Code = "Delete", Name = "BugReport.Delete", Description = "Delete bug reports", RbacApplicationId = appDict["BugReport"].Id, RbacApplication = appDict["BugReport"] },
-                new RbacPermission { Code = "Assign", Name = "BugReport.Assign", Description = "Assign bug to somebody", RbacApplicationId = appDict["BugReport"].Id, RbacApplication = appDict["BugReport"] },
-                new RbacPermission { Code = "Close", Name = "BugReport.Close", Description = "Close bug reports", RbacApplicationId = appDict["BugReport"].Id, RbacApplication = appDict["BugReport"] },
-                new RbacPermission { Code = "ReOpen", Name = "BugReport.ReOpen", Description = "ReOpen bug reports", RbacApplicationId = appDict["BugReport"].Id, RbacApplication = appDict["BugReport"] },
+                new RbacPermission { Id = SeedIds.UserReadPermission, Code = "Read", Name = "User.Read", Description = "Read users", RbacApplicationId = appDict["UserManagement"].Id, RbacApplication = appDict["UserManagement"] },
+                new RbacPermission { Id = SeedIds.UserWritePermission, Code = "Write", Name = "User.Write", Description = "Write users", RbacApplicationId = appDict["UserManagement"].Id, RbacApplication = appDict["UserManagement"] },
+                new RbacPermission { Id = SeedIds.UserDeletePermission, Code = "Delete", Name = "User.Delete", Description = "Delete users", RbacApplicationId = appDict["UserManagement"].Id, RbacApplication = appDict["UserManagement"] },
 
-                new RbacPermission { Code = "Read", Name = "Changelog.Read", Description = "Read changelogs", RbacApplicationId = appDict["Changelog"].Id, RbacApplication = appDict["Changelog"] },
-                new RbacPermission { Code = "Write", Name = "Changelog.Write", Description = "Create or Update changelogs", RbacApplicationId = appDict["Changelog"].Id, RbacApplication = appDict["Changelog"] },
-                new RbacPermission { Code = "Delete", Name = "Changelog.Delete", Description = "Delete changelogs", RbacApplicationId = appDict["Changelog"].Id, RbacApplication = appDict["Changelog"] },
-                new RbacPermission { Code = "Approve", Name = "Changelog.Approve", Description = "Allow pushlish changelogs", RbacApplicationId = appDict["Changelog"].Id, RbacApplication = appDict["Changelog"] },
-
-                new RbacPermission { Code = "Read", Name = "User.Read", Description = "Read users", RbacApplicationId = appDict["UserManagement"].Id, RbacApplication = appDict["UserManagement"] },
-                new RbacPermission { Code = "Write", Name = "User.Write", Description = "Write users", RbacApplicationId = appDict["UserManagement"].Id, RbacApplication = appDict["UserManagement"] },
-                new RbacPermission { Code = "Delete", Name = "User.Delete", Description = "Delete users", RbacApplicationId = appDict["UserManagement"].Id, RbacApplication = appDict["UserManagement"] },
-
-                new RbacPermission { Code = "Read", Name = "ClientAppsManagement.Read", Description = "Read client applications", RbacApplicationId = appDict["ClientAppsManagement"].Id, RbacApplication = appDict["ClientAppsManagement"] },
-                new RbacPermission { Code = "Write", Name = "ClientAppsManagement.Write", Description = "Create or update client applications", RbacApplicationId = appDict["ClientAppsManagement"].Id, RbacApplication = appDict["ClientAppsManagement"] },
-                new RbacPermission { Code = "Delete", Name = "ClientAppsManagement.Delete", Description = "Delete client applications", RbacApplicationId = appDict["ClientAppsManagement"].Id, RbacApplication = appDict["ClientAppsManagement"] }
+                new RbacPermission { Id = SeedIds.ClientReadPermission, Code = "Read", Name = "ClientAppsManagement.Read", Description = "Read client applications", RbacApplicationId = appDict["ClientAppsManagement"].Id, RbacApplication = appDict["ClientAppsManagement"] },
+                new RbacPermission { Id = SeedIds.ClientWritePermission, Code = "Write", Name = "ClientAppsManagement.Write", Description = "Create or update client applications", RbacApplicationId = appDict["ClientAppsManagement"].Id, RbacApplication = appDict["ClientAppsManagement"] },
+                new RbacPermission { Id = SeedIds.ClientDeletePermission, Code = "Delete", Name = "ClientAppsManagement.Delete", Description = "Delete client applications", RbacApplicationId = appDict["ClientAppsManagement"].Id, RbacApplication = appDict["ClientAppsManagement"] }
             };
 
             foreach (var perm in rbacPermissions)
@@ -142,27 +142,20 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             var roleNamesWithDescriptions = new Dictionary<string, string>
             {
                 { "UserManagement_Admin", "Full access to user management features" },
-                { "UserManagement_Operator", "Can view and edit users, but with limited permissions" },
+                { "UserManagement_Editor", "Can view and edit users" },
+                { "UserManagement_Viewer", "Can view users" },
                 { "ClientAppsManagement_Admin", "Full access to client application management" },
-                { "ClientAppsManagement_Operator", "Can view and edit client applications, but with limited permissions" },
-                { "BugReport_Admin", "Full access to bug report management" },
-                { "BugReport_Reporter", "Can create and view bug reports" },
-                { "BugReport_Support", "Can view, assign, and close bug reports" },
-                { "Changelog_Admin", "Full access to changelog management" },
-                { "Changelog_Editor", "Can create and edit changelogs" },
-                { "Changelog_Viewer", "Can view changelogs only" },
+                { "ClientAppsManagement_Editor", "Can view and edit client applications" },
+                { "ClientAppsManagement_Viewer", "Can view client applications" },
             };
 
-            await EnsureRoleAsync(roleManager, "UserManagement_Admin", roleNamesWithDescriptions["UserManagement_Admin"]);
-            await EnsureRoleAsync(roleManager, "UserManagement_Operator", roleNamesWithDescriptions["UserManagement_Operator"]);
-            await EnsureRoleAsync(roleManager, "ClientAppsManagement_Admin", roleNamesWithDescriptions["ClientAppsManagement_Admin"], "ClientManagement_Admin");
-            await EnsureRoleAsync(roleManager, "ClientAppsManagement_Operator", roleNamesWithDescriptions["ClientAppsManagement_Operator"], "ClientManagement_Operator");
-            await EnsureRoleAsync(roleManager, "BugReport_Admin", roleNamesWithDescriptions["BugReport_Admin"]);
-            await EnsureRoleAsync(roleManager, "BugReport_Reporter", roleNamesWithDescriptions["BugReport_Reporter"]);
-            await EnsureRoleAsync(roleManager, "BugReport_Support", roleNamesWithDescriptions["BugReport_Support"]);
-            await EnsureRoleAsync(roleManager, "Changelog_Admin", roleNamesWithDescriptions["Changelog_Admin"]);
-            await EnsureRoleAsync(roleManager, "Changelog_Editor", roleNamesWithDescriptions["Changelog_Editor"]);
-            await EnsureRoleAsync(roleManager, "Changelog_Viewer", roleNamesWithDescriptions["Changelog_Viewer"]);
+            await EnsureRoleAsync(roleManager, "UserManagement_Admin", roleNamesWithDescriptions["UserManagement_Admin"], seedId: SeedIds.UserManagementAdminRole);
+            await EnsureRoleAsync(roleManager, "UserManagement_Editor", roleNamesWithDescriptions["UserManagement_Editor"], seedId: SeedIds.UserManagementEditorRole);
+            await EnsureRoleAsync(roleManager, "UserManagement_Viewer", roleNamesWithDescriptions["UserManagement_Viewer"], seedId: SeedIds.UserManagementViewerRole);
+
+            await EnsureRoleAsync(roleManager, "ClientAppsManagement_Admin", roleNamesWithDescriptions["ClientAppsManagement_Admin"], SeedIds.ClientAppsManagementAdminRole, "ClientManagement_Admin");
+            await EnsureRoleAsync(roleManager, "ClientAppsManagement_Editor", roleNamesWithDescriptions["ClientAppsManagement_Editor"], SeedIds.ClientAppsManagementEditorRole, "ClientManagement_Editor");
+            await EnsureRoleAsync(roleManager, "ClientAppsManagement_Viewer", roleNamesWithDescriptions["ClientAppsManagement_Viewer"], SeedIds.ClientAppsManagementViewerRole, "ClientManagement_Viewer");
 
             var roleDict = (await db.ApplicationRoles.ToListAsync())
                 .Where(r => r.Name != null && roleNamesWithDescriptions.ContainsKey(r.Name))
@@ -176,7 +169,8 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             {
                 // User Management
                 ["UserManagement_Admin"] = new[] { "User.Read", "User.Write", "User.Delete" },
-                ["UserManagement_Operator"] = new[] { "User.Read", "User.Write" },
+                ["UserManagement_Editor"] = new[] { "User.Read", "User.Write" },
+                ["UserManagement_Viewer"] = new[] { "User.Read" },
 
                 // Client Apps Management
                 ["ClientAppsManagement_Admin"] = new[]
@@ -185,21 +179,15 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
                     "ClientAppsManagement.Write",
                     "ClientAppsManagement.Delete"
                 },
-                ["ClientAppsManagement_Operator"] = new[]
+                ["ClientAppsManagement_Editor"] = new[]
                 {
                     "ClientAppsManagement.Read",
                     "ClientAppsManagement.Write"
                 },
-
-                // Bug Report
-                ["BugReport_Admin"] = new[] { "BugReport.Read", "BugReport.Write", "BugReport.Delete", "BugReport.Assign", "BugReport.Close", "BugReport.ReOpen" },
-                ["BugReport_Reporter"] = new[] { "BugReport.Read", "BugReport.Write" },
-                ["BugReport_Support"] = new[] { "BugReport.Read", "BugReport.Assign", "BugReport.Close" },
-
-                // Changelog
-                ["Changelog_Admin"] = new[] { "Changelog.Read", "Changelog.Write", "Changelog.Delete", "Changelog.Approve" },
-                ["Changelog_Editor"] = new[] { "Changelog.Read", "Changelog.Write" },
-                ["Changelog_Viewer"] = new[] { "Changelog.Read" }
+                ["ClientAppsManagement_Viewer"] = new[]
+                {
+                    "ClientAppsManagement.Read",
+                }
             };
 
             var rbacRolePermissions = new List<RbacRolePermission>();
@@ -233,35 +221,61 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             // -------------------------------
             // 6️ Seed Admin User
             // -------------------------------
-            var adminEmail = "admin@domain.com";
-            var adminUser = await userManager.FindByEmailAsync(adminEmail);
+            var adminOptions = seedOptions.DefaultAdmin;
+            var adminId = adminOptions.Id;
+            var adminUserName = adminOptions.UserName;
+            var adminEmail = adminOptions.Email;
+            var adminFirstName = adminOptions.FirstName;
+            var adminLastName = adminOptions.LastName;
+            var adminAuthenticationType = adminOptions.AuthenticationType;
+            var adminPassword = adminOptions.Password;
+
+            var adminUser = await userManager.FindByEmailAsync(adminEmail)
+                ?? await userManager.FindByNameAsync(adminUserName);
+
             if (adminUser == null)
             {
                 adminUser = new ApplicationUser
                 {
-                    UserName = "admin",
+                    Id = adminId,
+                    UserName = adminUserName,
                     Email = adminEmail,
                     EmailConfirmed = true,
-                    FirstName = "Admin",
-                    LastName = "User",
-                    AuthenticationType = "Local"
+                    FirstName = adminFirstName,
+                    LastName = adminLastName,
+                    AuthenticationType = adminAuthenticationType
                 };
-                var result = await userManager.CreateAsync(adminUser, "Secret@123");
-                if (!result.Succeeded)
-                    throw new Exception("Failed to create admin user: " + string.Join(", ", result.Errors.Select(e => e.Description)));
+
+                var createResult = await userManager.CreateAsync(adminUser, adminPassword);
+                if (!createResult.Succeeded)
+                    throw new Exception("Failed to create admin user: " + string.Join(", ", createResult.Errors.Select(e => e.Description)));
             }
-
-            //if (!await userManager.IsInRoleAsync(adminUser, "SystemAdmin"))
-            //    await userManager.AddToRoleAsync(adminUser, "SystemAdmin");
-
-            // Ensure admin user is in all roles
-            foreach (var roleName in roleNamesWithDescriptions.Keys)
+            else
             {
-                if (!await userManager.IsInRoleAsync(adminUser, roleName))
+                adminUser.UserName = adminUserName;
+                adminUser.Email = adminEmail;
+                adminUser.EmailConfirmed = true;
+                adminUser.FirstName = adminFirstName;
+                adminUser.LastName = adminLastName;
+                adminUser.AuthenticationType = adminAuthenticationType;
+
+                var updateResult = await userManager.UpdateAsync(adminUser);
+                if (!updateResult.Succeeded)
+                    throw new Exception("Failed to update admin user: " + string.Join(", ", updateResult.Errors.Select(e => e.Description)));
+
+                if (!await userManager.CheckPasswordAsync(adminUser, adminPassword))
                 {
-                    await userManager.AddToRoleAsync(adminUser, roleName);
+                    var resetToken = await userManager.GeneratePasswordResetTokenAsync(adminUser);
+                    var resetPasswordResult = await userManager.ResetPasswordAsync(adminUser, resetToken, adminPassword);
+
+                    if (!resetPasswordResult.Succeeded)
+                        throw new Exception("Failed to reset admin password: " + string.Join(", ", resetPasswordResult.Errors.Select(e => e.Description)));
                 }
             }
+
+            await EnsureUserIsUnlockedAsync(userManager, adminUser);
+
+            await EnsureUserHasOnlyRolesAsync(userManager, adminUser, adminOptions.Roles);
 
             await db.SaveChangesAsync();
 
@@ -273,6 +287,7 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             string code,
             string name,
             RbacGroup group,
+            Guid seedId,
             params string[] legacyCodes)
         {
             var allCodes = new[] { code }.Concat(legacyCodes).ToArray();
@@ -288,6 +303,7 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             {
                 db.RbacApplication.Add(new RbacApplication
                 {
+                    Id = seedId,
                     Code = code,
                     Name = name,
                     RbacGroupId = group.Id,
@@ -312,6 +328,7 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             RoleManager<ApplicationRole> roleManager,
             string roleName,
             string description,
+            Guid seedId,
             params string[] legacyRoleNames)
         {
             var existingRole = await roleManager.FindByNameAsync(roleName);
@@ -325,6 +342,7 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
             {
                 await roleManager.CreateAsync(new ApplicationRole
                 {
+                    Id = seedId,
                     Name = roleName,
                     NormalizedName = roleName.ToUpperInvariant(),
                     Description = description
@@ -339,5 +357,53 @@ namespace IdentityAdmin.API.Data.Seed.DataSeed
 
             await roleManager.UpdateAsync(existingRole);
         }
+
+        private static async Task EnsureUserHasOnlyRolesAsync(
+            UserManager<ApplicationUser> userManager,
+            ApplicationUser user,
+            IEnumerable<string> desiredRoles)
+        {
+            var targetRoles = desiredRoles
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            var currentRoles = await userManager.GetRolesAsync(user);
+
+            var rolesToAdd = targetRoles
+                .Except(currentRoles, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (rolesToAdd.Length > 0)
+            {
+                var addResult = await userManager.AddToRolesAsync(user, rolesToAdd);
+                if (!addResult.Succeeded)
+                    throw new Exception("Failed to add roles to user: " + string.Join(", ", addResult.Errors.Select(e => e.Description)));
+            }
+
+            var rolesToRemove = currentRoles
+                .Except(targetRoles, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (rolesToRemove.Length > 0)
+            {
+                var removeResult = await userManager.RemoveFromRolesAsync(user, rolesToRemove);
+                if (!removeResult.Succeeded)
+                    throw new Exception("Failed to remove roles from user: " + string.Join(", ", removeResult.Errors.Select(e => e.Description)));
+            }
+        }
+
+        private static async Task EnsureUserIsUnlockedAsync(
+            UserManager<ApplicationUser> userManager,
+            ApplicationUser user)
+        {
+            var unlockResult = await userManager.SetLockoutEndDateAsync(user, null);
+            if (!unlockResult.Succeeded)
+                throw new Exception("Failed to unlock user: " + string.Join(", ", unlockResult.Errors.Select(e => e.Description)));
+
+            var resetAccessFailedCountResult = await userManager.ResetAccessFailedCountAsync(user);
+            if (!resetAccessFailedCountResult.Succeeded)
+                throw new Exception("Failed to reset access failed count: " + string.Join(", ", resetAccessFailedCountResult.Errors.Select(e => e.Description)));
+        }
+
     }
 }

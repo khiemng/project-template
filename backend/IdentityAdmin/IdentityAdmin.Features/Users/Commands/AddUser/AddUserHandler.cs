@@ -82,14 +82,6 @@ namespace IdentityAdmin.Features.Users.Commands.AddUser
                         await _dbContext.SaveChangesAsync(cancellationToken);
                     }
 
-#if DEBUG
-                    var createdUser = await _userManager.FindByIdAsync(user.Id.ToString());
-                    if (createdUser != null)
-                    {
-                        createdUser.EmailConfirmed = true;
-                        await _userManager.UpdateAsync(createdUser);
-                    }
-#else
                     var token = await _userManager.GeneratePasswordResetTokenAsync(user);
                     var encodedToken = Uri.EscapeDataString(token);
 
@@ -100,7 +92,6 @@ namespace IdentityAdmin.Features.Users.Commands.AddUser
                     var body = string.Format(EmailTemplates.Bodies.SetPasswordHtml, setPasswordUrl);
 
                     await _emailService.SendEmailAsync(user.Email, subject, body);
-#endif
 
                     await _dbContext.CommitTransactionAsync(cancellationToken);
                     return Result<string>.Ok(user.Id.ToString(), AppStrings.Success.UserCreated);

@@ -30,9 +30,8 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpGet]
         [RbacAuthorize(
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Read,
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Write,
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Delete)]
+            PermissionKeys.IdentityAdmin.ApplicationManagement.Read
+        )]
         public async Task<IActionResult> GetAll([FromQuery] GetOpenIddictApplicationsQuery query)
         {
             var result = await _mediator.Send(query);
@@ -48,9 +47,8 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpGet("{id}")]
         [RbacAuthorize(
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Read,
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Write,
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Delete)]
+            PermissionKeys.IdentityAdmin.ApplicationManagement.Read
+        )]
         public async Task<IActionResult> GetById(string id)
         {
             var result = await _mediator.Send(new GetOpenIddictApplicationByIdQuery { Id = id });
@@ -70,8 +68,8 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpPost]
         [RbacAuthorize(
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Write,
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Delete)]
+            PermissionKeys.IdentityAdmin.ApplicationManagement.Write
+        )]
         public async Task<IActionResult> Create([FromBody] CreateOpenIddictApplicationCommand command)
         {
             var result = await _mediator.Send(command);
@@ -96,8 +94,8 @@ namespace IdentityAdmin.API.Controllers
 
         [HttpPut("{id}")]
         [RbacAuthorize(
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Write,
-            PermissionKeys.IdentityAdmin.ApplicationManagement.Delete)]
+            PermissionKeys.IdentityAdmin.ApplicationManagement.Write
+        )]
         public async Task<IActionResult> Update(string id, [FromBody] UpdateOpenIddictApplicationCommand command)
         {
             command.Id = id;

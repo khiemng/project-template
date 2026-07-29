@@ -248,6 +248,9 @@ orleans.codegen.cs
 # (https://github.com/github/gitignore/pull/1529#issuecomment-104372622)
 #bower_components/
 
+# User-uploaded avatar files
+IdentityAdmin.API/wwwroot/uploads/avatars/
+
 # RIA/Silverlight projects
 Generated_Code/
 
@@ -372,3 +375,4 @@ cobertura.xml
 coverage-html/
 # Local overrides with secrets - never commit
 appsettings.Local.json
+backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/
