@@ -2,7 +2,6 @@ using IdentityAdmin.Domain.Users;
 using IdentityAdmin.Features.Extensions;
 using IdentityAdmin.Infrastructure.Contexts;
 using IdentityAdmin.Infrastructure.Extensions;
-using IdentityAdmin.Web.Data;
 using IdentityAdmin.Web.Extensions;
 using IdentityAdmin.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -95,7 +94,6 @@ internal class Program
             });
 
             builder.Services.AddConfiguredOpenIddict(builder.Configuration, builder.Environment);
-            builder.Services.AddHostedService<TestDataWorker>();
             builder.Services.AddScoped<IPostLogoutRedirectUriService, PostLogoutRedirectUriService>();
 
             builder.Services.AddRateLimiter(options =>
@@ -181,6 +179,7 @@ internal class Program
     {
         return Enum.TryParse<LogEventLevel>(value, true, out var level) ? level : fallback;
     }
+
 
     private static (string LogFilePath, bool FallbackUsed) ResolveLogFilePath(IConfiguration configuration, string contentRootPath)
     {
