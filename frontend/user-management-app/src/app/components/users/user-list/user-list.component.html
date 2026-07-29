@@ -3,7 +3,7 @@
     <div class="card-header px-4 py-3">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <h2 class="h3 mb-0">Users</h2>
-        <button class="btn btn-primary" (click)="addUser()">Add User</button>
+        <button class="btn btn-primary" (click)="addUser()" [disabled]="!canManageUsers">Add User</button>
       </div>
     </div>
     <div class="card-body p-4">
@@ -29,7 +29,7 @@
                 <td>{{ user.authenticationType }}</td>
                 <td class="text-end">
                   <button class="btn btn-sm btn-warning me-1" (click)="editUser(user.id)">Edit</button>
-                  <button class="btn btn-sm btn-danger" (click)="deleteUser(user.id)">Delete</button>
+                  <button class="btn btn-sm btn-danger" (click)="deleteUser(user.id)" [disabled]="!canManageUsers">Delete</button>
                 </td>
               </tr>
             }
@@ -74,7 +74,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" (click)="closeConfirmModal()">Cancel</button>
-          <button type="button" class="btn btn-danger" (click)="confirmDelete()">Delete</button>
+          <button type="button" class="btn btn-danger" (click)="confirmDelete()" [disabled]="!canManageUsers || !pendingDeleteId">Delete</button>
         </div>
       </div>
     </div>

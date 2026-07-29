@@ -26,6 +26,12 @@ namespace IdentityAdmin.Infrastructure.Services.Email
 
         public async Task SendEmailAsync(string to, string subject, string body)
         {
+            if (!_settings.Enabled)
+            {
+                _logger.LogInformation("Email sending is disabled. Skipping email to {To} with subject {Subject}.", to, subject);
+                return;
+            }
+
             var request = new
             {
                 from = new { email = _settings.FromEmail, name = _settings.FromName },

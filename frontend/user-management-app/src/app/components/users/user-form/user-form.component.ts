@@ -14,6 +14,8 @@ import { RoleResponse } from '../../../models/role-response';
 import { RoleAssignmentTree } from '../../../models/role-assignment-tree';
 import { emitAlert } from '../../../shared/services/alert-client.service';
 import { ALERT_TYPE } from '@khiemng/mf-alert-contract';
+import { SharedAuthService } from 'mf-host/SharedAuthService';
+import { hasUserManagementWriteAccess } from '../../../shared/helpers/user-management-access';
 
 const ROLE_PREFIX = 'role_';
 const PERMISSION_PREFIX = 'permission_';
@@ -42,6 +44,8 @@ export class UserFormComponent implements OnInit {
   expandedNodeIds = signal<string[]>([]);
   selectedRole: RoleAssignmentTree | null = null;
   userPermissionIds: string[] = [];
+  canManageUsers = false;
+  sharedAuthService = inject(SharedAuthService);
 
   constructor() {
     this.userForm = this.fb.group({
@@ -53,6 +57,7 @@ export class UserFormComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.loadAccess();
     this.userId = this.route.snapshot.paramMap.get('id') || undefined;
     if (this.userId) {
       this.getUserDetails(this.userId);
@@ -65,6 +70,10 @@ export class UserFormComponent implements OnInit {
   }
 
   submit() {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     if (this.userForm.invalid) {
       this.userForm.markAllAsTouched();
       return;
@@ -151,6 +160,10 @@ export class UserFormComponent implements OnInit {
   }
 
   toggleRole(node: RoleAssignmentTree) {
+    if (!this.canManageUsers) {
+      return;
+    }
+
     const index = this.selectedRoleIds.indexOf(node.id);
     if (index > -1) {
       this.selectedRoleIds.splice(index, 1);
@@ -176,6 +189,16 @@ export class UserFormComponent implements OnInit {
 
   isPermissionChecked(node: RoleAssignmentTree): boolean {
     return this.userPermissionIds.includes(node.id);
+  }
+
+  private loadAccess() {
+    this.sharedAuthService.getIdentityClaims().subscribe(claims => {
+      this.canManageUsers = hasUserManagementWriteAccess(claims);
+
+      if (!this.canManageUsers) {
+        this.userForm.disable({ emitEvent: false });
+      }
+    });
   }
 
   private loadRoles() {
