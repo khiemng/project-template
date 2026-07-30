@@ -10,7 +10,7 @@
           </p>
         </div>
 
-        <a class="btn btn-primary" routerLink="create">Create Application</a>
+        <a class="btn btn-primary" routerLink="create" [class.disabled]="!canCreateApplications" [attr.aria-disabled]="!canCreateApplications" [attr.tabindex]="!canCreateApplications ? -1 : null">Create Application</a>
       </div>
     </div>
     <div class="card-body p-4 p-lg-5">
@@ -65,11 +65,11 @@
                 </td>
                 <td class="text-end">
                   <div class="d-inline-flex gap-2">
-                    <a class="btn btn-sm btn-outline-primary" [routerLink]="['edit', item.id]">Edit</a>
+                    <a class="btn btn-sm btn-outline-primary" [routerLink]="['edit', item.id]" [class.disabled]="!canCreateApplications" [attr.aria-disabled]="!canCreateApplications" [attr.tabindex]="!canCreateApplications ? -1 : null">Edit</a>
                     <button
                       type="button"
                       class="btn btn-sm btn-outline-danger"
-                      [disabled]="isDeletingId === item.id"
+                      [disabled]="!canDeleteApplications || isDeletingId === item.id"
                       (click)="deleteApplication(item)">
                       {{ isDeletingId === item.id ? 'Deleting...' : 'Delete' }}
                     </button>

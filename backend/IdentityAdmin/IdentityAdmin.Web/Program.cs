@@ -2,7 +2,6 @@ using IdentityAdmin.Domain.Users;
 using IdentityAdmin.Features.Extensions;
 using IdentityAdmin.Infrastructure.Contexts;
 using IdentityAdmin.Infrastructure.Extensions;
-using IdentityAdmin.Web.Data;
 using IdentityAdmin.Web.Extensions;
 using IdentityAdmin.Web.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -44,8 +43,6 @@ internal class Program
 
         try
         {
-            Log.Information("Starting IdentityAdmin.Web host");
-            Log.Information("Serilog file path: {LogFilePath}", logFilePath);
             if (fallbackUsed)
             {
                 Log.Warning("Configured log folder was not writable. Using fallback folder for file sink.");
@@ -95,7 +92,6 @@ internal class Program
             });
 
             builder.Services.AddConfiguredOpenIddict(builder.Configuration, builder.Environment);
-            builder.Services.AddHostedService<TestDataWorker>();
             builder.Services.AddScoped<IPostLogoutRedirectUriService, PostLogoutRedirectUriService>();
 
             builder.Services.AddRateLimiter(options =>
@@ -146,7 +142,6 @@ internal class Program
 
             app.Use(async (context, next) =>
             {
-                Log.Information("Incoming request: {Method} {Path}", context.Request.Method, context.Request.Path);
                 await next();
             });
 
@@ -181,6 +176,7 @@ internal class Program
     {
         return Enum.TryParse<LogEventLevel>(value, true, out var level) ? level : fallback;
     }
+
 
     private static (string LogFilePath, bool FallbackUsed) ResolveLogFilePath(IConfiguration configuration, string contentRootPath)
     {
