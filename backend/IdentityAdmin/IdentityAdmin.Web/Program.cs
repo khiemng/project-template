@@ -43,8 +43,6 @@ internal class Program
 
         try
         {
-            Log.Information("Starting IdentityAdmin.Web host");
-            Log.Information("Serilog file path: {LogFilePath}", logFilePath);
             if (fallbackUsed)
             {
                 Log.Warning("Configured log folder was not writable. Using fallback folder for file sink.");
@@ -144,7 +142,6 @@ internal class Program
 
             app.Use(async (context, next) =>
             {
-                Log.Information("Incoming request: {Method} {Path}", context.Request.Method, context.Request.Path);
                 await next();
             });
 

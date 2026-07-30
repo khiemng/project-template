@@ -202,13 +202,6 @@ using (var scope = app.Services.CreateScope())
         var identityContext = scope.ServiceProvider.GetRequiredService<IIdentityAdminDbContext>();
         var shouldSeedData = applySeedData || await ShouldSeedDataAsync(identityContext);
 
-        logger.LogInformation(
-            "Startup initialization config. Environment={EnvironmentName}, ApplyMigrations={ApplyMigrations}, ApplySeedData={ApplySeedData}, ShouldSeedData={ShouldSeedData}",
-            app.Environment.EnvironmentName,
-            applyMigrations,
-            applySeedData,
-            shouldSeedData);
-
         if (applyMigrations)
         {
             if (identityContext is DbContext db)

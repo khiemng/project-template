@@ -3,6 +3,8 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { SharedAuthService } from '../../../../core/auth/shared-auth.service';
+import { hasClientApplicationsWriteAccess } from '../../../../core/auth/client-applications-access';
 import HostAlertBus from '../../../../services/host-alert-bus';
 import { ALERT_TYPE } from '../../../../shared/consts/alert-type.const';
 import { ClientApplicationsApiService } from '../../client-applications-api.service';
@@ -24,6 +26,7 @@ export class ClientApplicationFormComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ClientApplicationsApiService);
+  private readonly sharedAuthService = inject(SharedAuthService);
 
   readonly applicationId = this.route.snapshot.paramMap.get('id');
   readonly isEditMode = computed(() => !!this.applicationId);
@@ -32,6 +35,7 @@ export class ClientApplicationFormComponent implements OnInit {
   isSaving = false;
   errorMessage: string | null = null;
   hasClientSecret = false;
+  canManageApplications = false;
 
   readonly form = this.formBuilder.nonNullable.group({
     clientId: ['', [Validators.required, Validators.maxLength(200)]],
@@ -46,6 +50,8 @@ export class ClientApplicationFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadAccess();
+
     if (!this.isEditMode()) {
       return;
     }
@@ -55,6 +61,10 @@ export class ClientApplicationFormComponent implements OnInit {
   }
 
   save(): void {
+    if (!this.canManageApplications) {
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -125,6 +135,16 @@ export class ClientApplicationFormComponent implements OnInit {
           this.errorMessage = extractErrorMessage(error, 'Unable to save client application.');
         },
       });
+  }
+
+  private loadAccess(): void {
+    this.sharedAuthService.getIdentityClaims().subscribe((claims) => {
+      this.canManageApplications = hasClientApplicationsWriteAccess(claims);
+
+      if (!this.canManageApplications) {
+        this.form.disable({ emitEvent: false });
+      }
+    });
   }
 
   private loadApplication(): void {

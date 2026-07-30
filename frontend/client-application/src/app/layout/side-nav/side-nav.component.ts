@@ -5,9 +5,9 @@ import { CommonModule, NgClass } from '@angular/common';
 import { UserDataResponse } from '../../models/user-data-response';
 import { OAuthService } from 'angular-oauth2-oidc';
 import { Subject, takeUntil } from 'rxjs';
-import { PermissionCollection } from '../../shared/consts/service-apps.const';
 import { AlertPayload } from '@khiemng/mf-alert-contract';
 import HostAlertBus  from '../../services/host-alert-bus';
+import { hasClientApplicationsReadAccess } from '../../core/auth/client-applications-access';
 
 // Add a type declaration for bootstrap.Collapse
 declare let bootstrap: {
@@ -116,9 +116,8 @@ export class SideNavComponent implements OnInit, AfterViewInit, OnDestroy {
         this.canShowUserManagement = false;
         return;
       }
-      const userData = this.oauthService.getIdentityClaims() as (UserDataResponse | null);
-      this.canShowUserManagement =
-        userData?.permissions?.includes(PermissionCollection.SYSTEM_USER_MANAGEMENT_READ) ?? false;
+      const claims = this.oauthService.getIdentityClaims() as Record<string, unknown> | null;
+      this.canShowUserManagement = hasClientApplicationsReadAccess(claims);
     };
 
     updatePermission();

@@ -1,8 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { CanActivate, Router } from '@angular/router';
 import { OAuthService } from 'angular-oauth2-oidc';
-import { PermissionCollection } from '../../shared/consts/service-apps.const';
-import { UserDataResponse } from '../../models/user-data-response';
+import { hasClientApplicationsReadAccess } from './client-applications-access';
 
 function isInIframe(): boolean {
   try {
@@ -58,8 +57,8 @@ export class IdentityAdminGroupGuard implements CanActivate {
       return false;
     }
 
-    const userData = this.oauthService.getIdentityClaims() as UserDataResponse;
-    const hasPermission = userData?.permissions?.includes(PermissionCollection.SYSTEM_USER_MANAGEMENT_READ);
+    const claims = this.oauthService.getIdentityClaims() as Record<string, unknown> | null;
+    const hasPermission = hasClientApplicationsReadAccess(claims);
 
     if (!hasPermission) {
       this.router.navigate(['/access-denied']);
