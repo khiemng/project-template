@@ -54,6 +54,9 @@ jobs:
             [ -z "$file" ] && continue
 
             case "$file" in
+              .github/workflows/backend-ci.yml|.github/workflows/deploy-backend-api.yml|.github/actions/setup-dotnet-cache/action.yml)
+                api_changed=true
+                ;;
               backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
                 db_changed=true
                 continue
