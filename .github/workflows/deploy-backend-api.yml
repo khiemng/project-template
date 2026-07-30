@@ -29,11 +29,13 @@ jobs:
       api_changed: ${{ steps.scope.outputs.api_changed }}
       db_changed: ${{ steps.scope.outputs.db_changed }}
     steps:
-      - name: Checkout workflow run commit
-        uses: actions/checkout@v4
+      - name: Download backend change scope
+        uses: actions/download-artifact@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 2
+          name: backend-change-scope
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ./artifacts
 
       - name: Resolve API deployment scope
         id: scope
@@ -41,34 +43,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          db_changed=false
-          api_changed=false
-
-          if git rev-parse HEAD^ >/dev/null 2>&1; then
-            changed_files="$(git diff --name-only HEAD^ HEAD)"
-          else
-            changed_files="$(git ls-tree -r --name-only HEAD)"
-          fi
-
-          while IFS= read -r file; do
-            [ -z "$file" ] && continue
-
-            case "$file" in
-              .github/workflows/backend-ci.yml|.github/workflows/deploy-backend-api.yml|.github/actions/setup-dotnet-cache/action.yml)
-                api_changed=true
-                ;;
-              backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
-                db_changed=true
-                continue
-                ;;
-              backend/IdentityAdmin/IdentityAdmin.API/*)
-                api_changed=true
-                ;;
-              backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*|backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
-                api_changed=true
-                ;;
-            esac
-          done <<< "$changed_files"
+          scope_file=./artifacts/backend-change-scope.json
+          api_changed="$(jq -r '.api_changed // "false"' "$scope_file")"
+          db_changed="$(jq -r '.db_changed // "false"' "$scope_file")"
 
           echo "api_changed=$api_changed" >> "$GITHUB_OUTPUT"
           echo "db_changed=$db_changed" >> "$GITHUB_OUTPUT"

@@ -79,6 +79,12 @@ jobs:
             [ -z "$file" ] && continue
 
             case "$file" in
+              .github/workflows/backend-ci.yml|.github/workflows/deploy-backend-api.yml|.github/actions/setup-dotnet-cache/action.yml)
+                api_changed=true
+                ;;
+              .github/workflows/deploy-backend-auth.yml)
+                web_changed=true
+                ;;
               backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
                 db_changed=true
                 continue
@@ -116,6 +122,26 @@ jobs:
           echo "db_changed=${{ steps.detect.outputs.db_changed }}"
           echo "api_changed=${{ steps.detect.outputs.api_changed }}"
           echo "web_changed=${{ steps.detect.outputs.web_changed }}"
+
+      - name: Write deployment scope artifact
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          cat <<EOF > artifacts/backend-change-scope.json
+          {
+            "db_changed": "${{ steps.detect.outputs.db_changed }}",
+            "api_changed": "${{ steps.detect.outputs.api_changed }}",
+            "web_changed": "${{ steps.detect.outputs.web_changed }}"
+          }
+          EOF
+
+      - name: Upload deployment scope artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-change-scope
+          path: artifacts/backend-change-scope.json
+          if-no-files-found: error
+          retention-days: 7
 
   build-api:
     needs: detect-changes
