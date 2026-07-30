@@ -52,6 +52,9 @@ jobs:
             [ -z "$file" ] && continue
 
             case "$file" in
+              .github/workflows/backend-ci.yml|.github/workflows/deploy-backend-auth.yml|.github/actions/setup-dotnet-cache/action.yml)
+                web_changed=true
+                ;;
               backend/IdentityAdmin/IdentityAdmin.Web/*)
                 web_changed=true
                 ;;
