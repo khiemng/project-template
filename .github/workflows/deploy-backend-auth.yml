@@ -149,7 +149,6 @@ jobs:
             --name "$AZURE_APP_NAME" \
             --settings \
               ASPNETCORE_ENVIRONMENT=Development \
-              OpenIddict__Issuer="https://${AZURE_APP_NAME}.azurewebsites.net/" \
               ConnectionStrings__DefaultConnection="$DB_CONNECTION"
 
       - name: Deploy Web to Azure App Service
