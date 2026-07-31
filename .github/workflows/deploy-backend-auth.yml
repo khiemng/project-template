@@ -5,9 +5,20 @@ on:
     workflows: [ Backend CI Pipeline ]
     types: [ completed ]
     branches: [ development ]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag, or commit SHA to deploy'
+        required: true
+        default: 'development'
+      deploy_web:
+        description: 'Publish and deploy the Web/Auth package'
+        required: true
+        default: true
+        type: boolean
 
 concurrency:
-  group: deploy-backend-web-development-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  group: deploy-backend-web-development-${{ github.event.workflow_run.head_branch || inputs.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -23,12 +34,13 @@ env:
 
 jobs:
   resolve-scope:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     outputs:
       web_changed: ${{ steps.scope.outputs.web_changed }}
     steps:
       - name: Download backend change scope
+        if: github.event_name == 'workflow_run'
         uses: actions/download-artifact@v4
         with:
           name: backend-change-scope
@@ -42,8 +54,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          scope_file=./artifacts/backend-change-scope.json
-          web_changed="$(jq -r '.web_changed // "false"' "$scope_file")"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            web_changed="${{ inputs.deploy_web }}"
+          else
+            scope_file=./artifacts/backend-change-scope.json
+            web_changed="$(jq -r '.web_changed // "false"' "$scope_file")"
+          fi
 
           echo "web_changed=$web_changed" >> "$GITHUB_OUTPUT"
 
@@ -56,7 +72,7 @@ jobs:
       - name: Checkout workflow run commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || inputs.ref }}
 
       - name: Setup .NET and cache NuGet
         uses: ./.github/actions/setup-dotnet-cache
