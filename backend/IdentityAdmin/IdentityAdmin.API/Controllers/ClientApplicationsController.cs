@@ -36,12 +36,6 @@ namespace IdentityAdmin.API.Controllers
         {
             var result = await _mediator.Send(query);
 
-            _logger.LogInformation(
-                "Audit OpenIddict application list requested by {UserId} for page {Page} and pageSize {PageSize}",
-                GetCurrentUserId(),
-                query.Page,
-                query.PageSize);
-
             return Ok(result);
         }
 
@@ -58,11 +52,6 @@ namespace IdentityAdmin.API.Controllers
                 return NotFound(result);
             }
 
-            _logger.LogInformation(
-                "Audit OpenIddict application detail requested by {UserId} for id {ApplicationId}",
-                GetCurrentUserId(),
-                id);
-
             return Ok(result);
         }
 
@@ -76,18 +65,8 @@ namespace IdentityAdmin.API.Controllers
 
             if (!result.Success)
             {
-                _logger.LogWarning(
-                    "Audit OpenIddict application create failed for user {UserId} and clientId {ClientId}: {Message}",
-                    GetCurrentUserId(),
-                    command.ClientId,
-                    result.Message);
                 return BadRequest(result);
             }
-
-            _logger.LogInformation(
-                "Audit OpenIddict application created by {UserId} for clientId {ClientId}",
-                GetCurrentUserId(),
-                command.ClientId);
 
             return CreatedAtAction(nameof(GetById), new { id = result.Data?.Id }, result);
         }
@@ -107,19 +86,8 @@ namespace IdentityAdmin.API.Controllers
                     ? StatusCodes.Status404NotFound
                     : StatusCodes.Status400BadRequest;
 
-                _logger.LogWarning(
-                    "Audit OpenIddict application update failed for user {UserId} and id {ApplicationId}: {Message}",
-                    GetCurrentUserId(),
-                    id,
-                    result.Message);
-
                 return StatusCode(statusCode, result);
             }
-
-            _logger.LogInformation(
-                "Audit OpenIddict application updated by {UserId} for id {ApplicationId}",
-                GetCurrentUserId(),
-                id);
 
             return Ok(result);
         }
@@ -131,25 +99,10 @@ namespace IdentityAdmin.API.Controllers
             var result = await _mediator.Send(new DeleteOpenIddictApplicationCommand { Id = id });
             if (!result.Success)
             {
-                _logger.LogWarning(
-                    "Audit OpenIddict application delete failed for user {UserId} and id {ApplicationId}: {Message}",
-                    GetCurrentUserId(),
-                    id,
-                    result.Message);
                 return NotFound(result);
             }
 
-            _logger.LogInformation(
-                "Audit OpenIddict application deleted by {UserId} for id {ApplicationId}",
-                GetCurrentUserId(),
-                id);
-
             return Ok(result);
-        }
-
-        private string GetCurrentUserId()
-        {
-            return User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous";
         }
     }
 }
