@@ -52,7 +52,7 @@ jobs:
 
   deploy-development:
     needs: resolve-scope
-    if: needs.resolve-scope.outputs.api_changed == 'true' || needs.resolve-scope.outputs.db_changed == 'true'
+    if: needs.resolve-scope.result == 'success'
     runs-on: ubuntu-latest
     environment: Development
     steps:
@@ -85,21 +85,17 @@ jobs:
           zip -r ../../publish-api.zip .
 
       - name: Install dotnet-ef
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: |
           dotnet tool install --global dotnet-ef
           echo "${HOME}/.dotnet/tools" >> $GITHUB_PATH
 
       - name: Restore migration dependencies
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: dotnet restore ${{ env.MIGRATION_PROJECT }}
 
       - name: Build migration project
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: dotnet build ${{ env.MIGRATION_PROJECT }} --configuration Release --no-restore
 
       - name: Generate DB migration script
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: |
           mkdir -p migration
           dotnet ef migrations script \
@@ -140,7 +136,6 @@ jobs:
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Apply DB migration script
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         uses: azure/sql-action@v2.3
         with:
           connection-string: ${{ secrets.DB_CONNECTION_DEV }}
@@ -197,6 +192,6 @@ jobs:
           echo "::notice::Azure deployment succeeded: IdentityAdmin.API deployed to ${AZURE_APP_NAME} (Development)."
 
       - name: Log DB migration success
-        if: success() && needs.resolve-scope.outputs.db_changed == 'true'
+        if: success()
         run: |
           echo "::notice::Azure SQL migration succeeded for Development environment."
