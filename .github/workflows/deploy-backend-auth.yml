@@ -28,11 +28,13 @@ jobs:
     outputs:
       web_changed: ${{ steps.scope.outputs.web_changed }}
     steps:
-      - name: Checkout workflow run commit
-        uses: actions/checkout@v4
+      - name: Download backend change scope
+        uses: actions/download-artifact@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 2
+          name: backend-change-scope
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ./artifacts
 
       - name: Resolve Web deployment scope
         id: scope
@@ -40,26 +42,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          web_changed=false
-
-          if git rev-parse HEAD^ >/dev/null 2>&1; then
-            changed_files="$(git diff --name-only HEAD^ HEAD)"
-          else
-            changed_files="$(git ls-tree -r --name-only HEAD)"
-          fi
-
-          while IFS= read -r file; do
-            [ -z "$file" ] && continue
-
-            case "$file" in
-              backend/IdentityAdmin/IdentityAdmin.Web/*)
-                web_changed=true
-                ;;
-              backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*|backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
-                web_changed=true
-                ;;
-            esac
-          done <<< "$changed_files"
+          scope_file=./artifacts/backend-change-scope.json
+          web_changed="$(jq -r '.web_changed // "false"' "$scope_file")"
 
           echo "web_changed=$web_changed" >> "$GITHUB_OUTPUT"
 
@@ -165,7 +149,6 @@ jobs:
             --name "$AZURE_APP_NAME" \
             --settings \
               ASPNETCORE_ENVIRONMENT=Development \
-              OpenIddict__Issuer="https://${AZURE_APP_NAME}.azurewebsites.net/" \
               ConnectionStrings__DefaultConnection="$DB_CONNECTION"
 
       - name: Deploy Web to Azure App Service

@@ -98,5 +98,10 @@
             public const string ClientSecretKey = "client_secret";
             public const string ScopeKey = "scope";
         }
+
+        public static class Enviroment
+        {
+            public const string Local = "Local";
+        }
     }
 }

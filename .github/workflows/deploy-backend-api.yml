@@ -27,13 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       api_changed: ${{ steps.scope.outputs.api_changed }}
-      db_changed: ${{ steps.scope.outputs.db_changed }}
     steps:
-      - name: Checkout workflow run commit
-        uses: actions/checkout@v4
+      - name: Download backend change scope
+        uses: actions/download-artifact@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 2
+          name: backend-change-scope
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ./artifacts
 
       - name: Resolve API deployment scope
         id: scope
@@ -41,38 +42,14 @@ jobs:
         run: |
           set -euo pipefail
 
-          db_changed=false
-          api_changed=false
-
-          if git rev-parse HEAD^ >/dev/null 2>&1; then
-            changed_files="$(git diff --name-only HEAD^ HEAD)"
-          else
-            changed_files="$(git ls-tree -r --name-only HEAD)"
-          fi
-
-          while IFS= read -r file; do
-            [ -z "$file" ] && continue
-
-            case "$file" in
-              backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
-                db_changed=true
-                continue
-                ;;
-              backend/IdentityAdmin/IdentityAdmin.API/*)
-                api_changed=true
-                ;;
-              backend/IdentityAdmin/IdentityAdmin.Features/*|backend/IdentityAdmin/IdentityAdmin.Domain/*|backend/IdentityAdmin/IdentityAdmin.SharedKernel/*|backend/IdentityAdmin/IdentityAdmin.Infrastructure/*)
-                api_changed=true
-                ;;
-            esac
-          done <<< "$changed_files"
+          scope_file=./artifacts/backend-change-scope.json
+          api_changed="$(jq -r '.api_changed // "false"' "$scope_file")"
 
           echo "api_changed=$api_changed" >> "$GITHUB_OUTPUT"
-          echo "db_changed=$db_changed" >> "$GITHUB_OUTPUT"
 
   deploy-development:
     needs: resolve-scope
-    if: needs.resolve-scope.outputs.api_changed == 'true' || needs.resolve-scope.outputs.db_changed == 'true'
+    if: needs.resolve-scope.result == 'success'
     runs-on: ubuntu-latest
     environment: Development
     steps:
@@ -105,21 +82,17 @@ jobs:
           zip -r ../../publish-api.zip .
 
       - name: Install dotnet-ef
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: |
           dotnet tool install --global dotnet-ef
           echo "${HOME}/.dotnet/tools" >> $GITHUB_PATH
 
       - name: Restore migration dependencies
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: dotnet restore ${{ env.MIGRATION_PROJECT }}
 
       - name: Build migration project
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: dotnet build ${{ env.MIGRATION_PROJECT }} --configuration Release --no-restore
 
       - name: Generate DB migration script
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         run: |
           mkdir -p migration
           dotnet ef migrations script \
@@ -160,7 +133,6 @@ jobs:
           echo "DB_CONNECTION=$DB_CONNECTION" >> $GITHUB_ENV
 
       - name: Apply DB migration script
-        if: needs.resolve-scope.outputs.db_changed == 'true'
         uses: azure/sql-action@v2.3
         with:
           connection-string: ${{ secrets.DB_CONNECTION_DEV }}
@@ -209,25 +181,6 @@ jobs:
             --src-path publish-api.zip \
             --type zip
 
-      - name: Configure App Service settings
-        if: needs.resolve-scope.outputs.api_changed == 'true'
-        env:
-          AZURE_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_API_DEV_NAME }}
-          AZURE_AUTH_APP_NAME: ${{ secrets.AZURE_PROJECT_TEMPLATE_AUTH_DEV_NAME }}
-          AZURE_RESOURCE_GROUP: ${{ secrets.AZURE_RESOURCE_GROUP }}
-          DB_CONNECTION: ${{ env.DB_CONNECTION }}
-        run: |
-          az webapp config appsettings set \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_APP_NAME" \
-            --settings \
-              ASPNETCORE_ENVIRONMENT=Development \
-              ApplyMigrations=false \
-              ApplySeedData=false \
-              ConnectionStrings__DefaultConnection="$DB_CONNECTION" \
-              JwtBearer__Authority="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net" \
-              JwtBearer__ValidIssuer="https://${AZURE_AUTH_APP_NAME}.azurewebsites.net/"
-
       - name: Log API deployment success
         if: success() && needs.resolve-scope.outputs.api_changed == 'true'
         env:
@@ -236,6 +189,6 @@ jobs:
           echo "::notice::Azure deployment succeeded: IdentityAdmin.API deployed to ${AZURE_APP_NAME} (Development)."
 
       - name: Log DB migration success
-        if: success() && needs.resolve-scope.outputs.db_changed == 'true'
+        if: success()
         run: |
           echo "::notice::Azure SQL migration succeeded for Development environment."

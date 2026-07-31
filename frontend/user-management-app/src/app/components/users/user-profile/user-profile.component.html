@@ -23,7 +23,6 @@
                     (click)="triggerAvatarInput()"
                     (keyup.enter)="triggerAvatarInput()"
                     (keyup.space)="triggerAvatarInput()"
-                  [disabled]="!canManageUsers"
                     style="background: none; border: none;">
               Change avatar
             </button>
@@ -31,10 +30,10 @@
           </div>
           @if (avatarPreview) {
             <div class="mt-2">
-              <button class="btn btn-sm btn-success" (click)="uploadAvatar()" [disabled]="!canManageUsers || avatarUploading">
+              <button class="btn btn-sm btn-success" (click)="uploadAvatar()" [disabled]="avatarUploading">
                 {{ avatarUploading ? 'Uploading...' : 'Upload' }}
               </button>
-              <button class="btn btn-sm btn-secondary ms-2" (click)="cancelAvatar()" [disabled]="!canManageUsers || avatarUploading">Cancel</button>
+              <button class="btn btn-sm btn-secondary ms-2" (click)="cancelAvatar()" [disabled]="avatarUploading">Cancel</button>
               @if (avatarError) {
                 <div class="text-danger small mt-1">{{ avatarError }}</div>
               }
@@ -42,7 +41,7 @@
           }
           @if (avatarDisplayUrl && !avatarPreview) {
             <div class="mt-2">
-              <button class="btn btn-sm btn-danger" (click)="deleteAvatar()" [disabled]="!canManageUsers || avatarUploading">
+              <button class="btn btn-sm btn-danger" (click)="deleteAvatar()" [disabled]="avatarUploading">
                 Delete Avatar
               </button>
             </div>
@@ -86,7 +85,7 @@
               </div>
             }
           </div>
-          <button type="submit" class="btn btn-primary w-100" [disabled]="!canManageUsers || profileForm.invalid || isSaving">
+          <button type="submit" class="btn btn-primary w-100" [disabled]="profileForm.invalid || isSaving">
             {{ isSaving ? 'Saving...' : 'Update Profile' }}
           </button>
         </form>

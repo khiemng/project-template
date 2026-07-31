@@ -2,6 +2,11 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { SharedAuthService } from '../../../../core/auth/shared-auth.service';
+import {
+  hasClientApplicationsDeleteAccess,
+  hasClientApplicationsWriteAccess,
+} from '../../../../core/auth/client-applications-access';
 import HostAlertBus from '../../../../services/host-alert-bus';
 import { ALERT_TYPE } from '../../../../shared/consts/alert-type.const';
 import { ClientApplicationsApiService } from '../../client-applications-api.service';
@@ -16,13 +21,17 @@ import { ClientApplicationListItem } from '../../client-applications.models';
 })
 export class ClientApplicationListComponent implements OnInit {
   private readonly api = inject(ClientApplicationsApiService);
+  private readonly sharedAuthService = inject(SharedAuthService);
 
   items: readonly ClientApplicationListItem[] = [];
   isLoading = false;
   isDeletingId: string | null = null;
   errorMessage: string | null = null;
+  canCreateApplications = false;
+  canDeleteApplications = false;
 
   ngOnInit(): void {
+    this.loadAccess();
     this.loadApplications();
   }
 
@@ -52,6 +61,10 @@ export class ClientApplicationListComponent implements OnInit {
   }
 
   deleteApplication(item: ClientApplicationListItem): void {
+    if (!this.canDeleteApplications) {
+      return;
+    }
+
     const confirmed = window.confirm(`Delete client application "${item.displayName}" (${item.clientId})?`);
     if (!confirmed) {
       return;
@@ -82,6 +95,13 @@ export class ClientApplicationListComponent implements OnInit {
           this.errorMessage = extractErrorMessage(error, 'Unable to delete client application.');
         },
       });
+  }
+
+  private loadAccess(): void {
+    this.sharedAuthService.getIdentityClaims().subscribe((claims) => {
+      this.canCreateApplications = hasClientApplicationsWriteAccess(claims);
+      this.canDeleteApplications = hasClientApplicationsDeleteAccess(claims);
+    });
   }
 }
 

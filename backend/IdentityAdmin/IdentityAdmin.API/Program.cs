@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Options;
 using Serilog;
+using IdentityAdmin.SharedKernel.Constants;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -160,7 +161,7 @@ builder.Services
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment(AppStrings.Enviroment.Local))
 {
     app.MapOpenApi();
     app.UseSwagger();
@@ -200,13 +201,6 @@ using (var scope = app.Services.CreateScope())
     {
         var identityContext = scope.ServiceProvider.GetRequiredService<IIdentityAdminDbContext>();
         var shouldSeedData = applySeedData || await ShouldSeedDataAsync(identityContext);
-
-        logger.LogInformation(
-            "Startup initialization config. Environment={EnvironmentName}, ApplyMigrations={ApplyMigrations}, ApplySeedData={ApplySeedData}, ShouldSeedData={ShouldSeedData}",
-            app.Environment.EnvironmentName,
-            applyMigrations,
-            applySeedData,
-            shouldSeedData);
 
         if (applyMigrations)
         {
