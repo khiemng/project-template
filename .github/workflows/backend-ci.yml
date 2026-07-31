@@ -31,7 +31,6 @@ jobs:
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      db_changed: ${{ steps.detect.outputs.db_changed }}
       api_changed: ${{ steps.detect.outputs.api_changed }}
       web_changed: ${{ steps.detect.outputs.web_changed }}
       should_publish_artifacts: ${{ steps.detect.outputs.should_publish_artifacts }}
@@ -47,7 +46,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          db_changed=false
           api_changed=false
           web_changed=false
 
@@ -85,10 +83,6 @@ jobs:
               .github/workflows/deploy-backend-auth.yml)
                 web_changed=true
                 ;;
-              backend/IdentityAdmin/IdentityAdmin.Infrastructure/Migrations/*)
-                db_changed=true
-                continue
-                ;;
               backend/IdentityAdmin/IdentityAdmin.API/*)
                 api_changed=true
                 ;;
@@ -112,14 +106,12 @@ jobs:
             should_publish_artifacts=false
           fi
 
-          echo "db_changed=$db_changed" >> "$GITHUB_OUTPUT"
           echo "api_changed=$api_changed" >> "$GITHUB_OUTPUT"
           echo "web_changed=$web_changed" >> "$GITHUB_OUTPUT"
           echo "should_publish_artifacts=$should_publish_artifacts" >> "$GITHUB_OUTPUT"
 
       - name: Print scope
         run: |
-          echo "db_changed=${{ steps.detect.outputs.db_changed }}"
           echo "api_changed=${{ steps.detect.outputs.api_changed }}"
           echo "web_changed=${{ steps.detect.outputs.web_changed }}"
 
@@ -129,7 +121,6 @@ jobs:
           mkdir -p artifacts
           cat <<EOF > artifacts/backend-change-scope.json
           {
-            "db_changed": "${{ steps.detect.outputs.db_changed }}",
             "api_changed": "${{ steps.detect.outputs.api_changed }}",
             "web_changed": "${{ steps.detect.outputs.web_changed }}"
           }

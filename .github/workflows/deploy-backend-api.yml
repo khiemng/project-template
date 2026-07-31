@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       api_changed: ${{ steps.scope.outputs.api_changed }}
-      db_changed: ${{ steps.scope.outputs.db_changed }}
     steps:
       - name: Download backend change scope
         uses: actions/download-artifact@v4
@@ -45,10 +44,8 @@ jobs:
 
           scope_file=./artifacts/backend-change-scope.json
           api_changed="$(jq -r '.api_changed // "false"' "$scope_file")"
-          db_changed="$(jq -r '.db_changed // "false"' "$scope_file")"
 
           echo "api_changed=$api_changed" >> "$GITHUB_OUTPUT"
-          echo "db_changed=$db_changed" >> "$GITHUB_OUTPUT"
 
   deploy-development:
     needs: resolve-scope
