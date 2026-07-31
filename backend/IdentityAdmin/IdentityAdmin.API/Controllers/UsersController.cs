@@ -135,7 +135,6 @@ namespace IdentityAdmin.API.Controllers
 
             var userResult = await _mediator.Send(new GetUserByIdQuery { UserId = new Guid(id) });
 
-            // Delete old avatar file if exists and is not the same as new
             if (userResult.Success && !string.IsNullOrWhiteSpace(userResult.Data?.AvatarUrl))
             {
                 var oldFileName = Path.GetFileName(userResult.Data?.AvatarUrl.TrimStart('/'));
