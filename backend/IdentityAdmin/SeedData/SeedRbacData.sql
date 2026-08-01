@@ -211,6 +211,20 @@ BEGIN TRY
         WHERE [SeedId] = @RoleSeedId;
     END;
 
+    DECLARE @DefaultAdminUserId uniqueidentifier = '11111111-1111-1111-1111-111111111401';
+
+    INSERT INTO [AspNetUserRoles] ([UserId], [RoleId])
+    SELECT @DefaultAdminUserId, [role].[Id]
+    FROM [AspNetRoles] AS [role]
+    INNER JOIN [AspNetUsers] AS [user]
+        ON [user].[Id] = @DefaultAdminUserId
+    WHERE [role].[Name] IN (N'UserManagement_Admin', N'ClientAppsManagement_Admin')
+      AND NOT EXISTS (
+          SELECT 1
+          FROM [AspNetUserRoles] AS [existing]
+          WHERE [existing].[UserId] = @DefaultAdminUserId
+            AND [existing].[RoleId] = [role].[Id]);
+
     DECLARE @RolePermissions TABLE
     (
         [RoleName] nvarchar(256) NOT NULL,

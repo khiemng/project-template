@@ -48,9 +48,26 @@ namespace IdentityAdmin.Infrastructure.Services.Email
             };
             httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
 
-            var response = await _httpClient.SendAsync(httpRequest);
-            _logger.LogDebug("MailerSend response status: {StatusCode}", response.StatusCode);
-            response.EnsureSuccessStatusCode();
+            using var response = await _httpClient.SendAsync(httpRequest);
+
+            var responseBody = await response.Content.ReadAsStringAsync();
+
+            _logger.LogInformation(
+                "MailerSend response. StatusCode: {StatusCode}. ResponseBody: {ResponseBody}",
+                (int)response.StatusCode,
+                responseBody);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError(
+                    "Failed to send email to {To}. StatusCode: {StatusCode}. Response: {ResponseBody}",
+                    to,
+                    (int)response.StatusCode,
+                    responseBody);
+
+                throw new HttpRequestException(
+                    $"MailerSend returned HTTP {(int)response.StatusCode}: {responseBody}");
+            }
         }
     }
 }
