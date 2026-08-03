@@ -17,6 +17,7 @@
             <tr>
               <th>Username</th>
               <th>Email</th>
+              <th>Email confirmed</th>
               <th>Account Type</th>
               <th class="text-end">Actions</th>
             </tr>
@@ -26,6 +27,14 @@
               <tr>
                 <td>{{ user.userName }}</td>
                 <td>{{ user.email }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.text-bg-success]="user.emailConfirmed"
+                    [class.text-bg-secondary]="!user.emailConfirmed">
+                    {{ user.emailConfirmed ? 'Yes' : 'No' }}
+                  </span>
+                </td>
                 <td>{{ user.authenticationType }}</td>
                 <td class="text-end">
                   <button class="btn btn-sm btn-warning me-1" (click)="editUser(user.id)">Edit</button>
