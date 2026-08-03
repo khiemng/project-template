@@ -7,6 +7,7 @@
         string? FirstName,
         string? LastName,
         string? AvatarUrl,
-        string? AuthenticationType
+        string? AuthenticationType,
+        bool EmailConfirmed
     );
 }

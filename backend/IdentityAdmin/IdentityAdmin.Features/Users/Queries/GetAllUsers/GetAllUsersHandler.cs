@@ -24,7 +24,8 @@ namespace IdentityAdmin.Features.Users.Queries.GetAllUsers
                     user.FirstName,
                     user.LastName,
                     user.AvatarUrl,
-                    user.AuthenticationType
+                    user.AuthenticationType,
+                    user.EmailConfirmed
                 ))
                 .AsNoTracking()
                 .ToListAsync(cancellationToken);
