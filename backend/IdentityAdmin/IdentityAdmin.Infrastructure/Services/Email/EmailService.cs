@@ -57,6 +57,11 @@ namespace IdentityAdmin.Infrastructure.Services.Email
                 (int)response.StatusCode,
                 responseBody);
 
+            _logger.LogInformation(
+                "MailerSend config. FromEmail: '{FromEmail}', FromName: '{FromName}'",
+                _settings.FromEmail,
+                _settings.FromName);
+
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogError(
