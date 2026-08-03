@@ -429,11 +429,7 @@ FodyWeavers.xsd
 *.msp
 /backend/IdentityAdmin/IdentityAdmin.API/appsettings.Local.json
 /backend/IdentityAdmin/IdentityAdmin.Web/appsettings.Local.json
-/backend/IdentityAdmin/IdentityAdmin.API/appsettings.Local.json
-/backend/IdentityAdmin/IdentityAdmin.Web/appsettings.Local.json
-/backend/IdentityAdmin/IdentityAdmin.Web/appsettings.Local.json
-/backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/33958a3b-4984-4ec2-d8c0-08de7a5dd1d8_20260305023836348.jpg
-/backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/a93a9338-b3ad-49be-a905-20e81f0bd238_20260101073835465.jpg
-/backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/d9142163-44f3-4665-14bd-08de4c25120e_20260416030407558.jpg
+/backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/11111111-1111-1111-1111-111111111401_20260729162310477.jpg
+/backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/7a08542a-efd0-4304-f108-08deed86f3f2_20260729155738441.jpg
 /backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/a4acb4a0-12e4-45fa-451d-08dee679a265_20260724154442566.jpg
-/backend/IdentityAdmin/IdentityAdmin.API/appsettings.Local.json
+/backend/IdentityAdmin/IdentityAdmin.API/wwwroot/uploads/avatars/c86382be-9c5f-47ab-109d-08deed25fc7d_20260729042740043.png
