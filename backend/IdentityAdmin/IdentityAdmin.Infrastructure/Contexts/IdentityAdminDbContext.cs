@@ -1,4 +1,5 @@
-﻿using IdentityAdmin.Domain.Users;
+﻿using IdentityAdmin.Domain.Outbox;
+using IdentityAdmin.Domain.Users;
 using IdentityAdmin.SharedKernel.Contexts;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -25,6 +26,7 @@ namespace IdentityAdmin.Infrastructure.Contexts
         public DbSet<RbacApplication> RbacApplication { get; set; }
         public DbSet<RbacPermission> RbacPermission { get; set; }
         public DbSet<RbacRolePermission> RbacRolePermissions { get; set; }
+        public DbSet<OutboxMessage> OutboxMessages { get; set; }
         public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
         public DbSet<OpenIddictEntityFrameworkCoreApplication> OpenIddictApplications { get; set; }
         public DbSet<OpenIddictEntityFrameworkCoreAuthorization> OpenIddictAuthorizations { get; set; }
@@ -114,6 +116,30 @@ namespace IdentityAdmin.Infrastructure.Contexts
                 .WithMany(g => g.RbacApplications)
                 .HasForeignKey(a => a.RbacGroupId)
                 .IsRequired();
+
+            builder.Entity<OutboxMessage>(outbox =>
+            {
+                outbox.ToTable("OutboxMessages");
+                outbox.HasKey(x => x.Id);
+                outbox.Property(x => x.Type)
+                    .HasMaxLength(256)
+                    .IsRequired();
+                outbox.Property(x => x.Payload)
+                    .HasColumnType("nvarchar(max)")
+                    .IsRequired();
+                outbox.Property(x => x.Status)
+                    .HasConversion<int>()
+                    .IsRequired();
+                outbox.Property(x => x.OccurredOnUtc)
+                    .IsRequired();
+                outbox.Property(x => x.LastError)
+                    .HasMaxLength(4000);
+                outbox.Property(x => x.RowVersion)
+                    .IsRowVersion();
+
+                outbox.HasIndex(x => new { x.Status, x.NextAttemptOnUtc, x.OccurredOnUtc });
+                outbox.HasIndex(x => new { x.Status, x.LockedOnUtc });
+            });
         }
     }
 }

@@ -1,6 +1,8 @@
 ﻿using IdentityAdmin.Domain.Users;
 using IdentityAdmin.Infrastructure.Services.Email;
+using IdentityAdmin.Infrastructure.Services.Outbox;
 using IdentityAdmin.SharedKernel.Constants;
+using IdentityAdmin.SharedKernel.Contexts;
 using IdentityAdmin.SharedKernel.Features;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
@@ -14,18 +16,21 @@ namespace IdentityAdmin.Features.Users.Commands.ResetPasswordViaEmail
         private const string ResetPasswordUrlConfigKey = "Frontends:ShellAppResetPassword";
 
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IEmailService _emailService;
+        private readonly IIdentityAdminDbContext _dbContext;
+        private readonly IEmailOutboxService _emailOutboxService;
         private readonly IConfiguration _configuration;
         private readonly ILogger<ResetPasswordViaEmailHandler> _logger;
 
         public ResetPasswordViaEmailHandler(
             UserManager<ApplicationUser> userManager,
-            IEmailService emailService,
+            IIdentityAdminDbContext dbContext,
+            IEmailOutboxService emailOutboxService,
             IConfiguration configuration,
             ILogger<ResetPasswordViaEmailHandler> logger)
         {
             _userManager = userManager;
-            _emailService = emailService;
+            _dbContext = dbContext;
+            _emailOutboxService = emailOutboxService;
             _configuration = configuration;
             _logger = logger;
         }
@@ -73,10 +78,11 @@ namespace IdentityAdmin.Features.Users.Commands.ResetPasswordViaEmail
             var subject = EmailTemplates.Subjects.PasswordReset;
             var body = string.Format(EmailTemplates.Bodies.PasswordResetHtml, resetUrl);
 
-            await _emailService.SendEmailAsync(user.Email, subject, body);
+            await _emailOutboxService.EnqueueAsync(user.Email, subject, body, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
             _logger.LogInformation(
-                "Password reset email sent. UserId: {UserId}, Email: {Email}",
+                "Password reset email queued. UserId: {UserId}, Email: {Email}",
                 user.Id,
                 user.Email);
 

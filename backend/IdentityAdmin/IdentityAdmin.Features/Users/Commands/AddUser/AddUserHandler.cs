@@ -1,6 +1,7 @@
 ﻿using IdentityAdmin.Domain.Users;
 using IdentityAdmin.Features.Users.Constants;
 using IdentityAdmin.Infrastructure.Services.Email;
+using IdentityAdmin.Infrastructure.Services.Outbox;
 using IdentityAdmin.SharedKernel.Constants;
 using IdentityAdmin.SharedKernel.Contexts;
 using IdentityAdmin.SharedKernel.Features;
@@ -16,18 +17,18 @@ namespace IdentityAdmin.Features.Users.Commands.AddUser
         private readonly IIdentityAdminDbContext _dbContext;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IConfiguration _config;
-        private readonly IEmailService _emailService;
+        private readonly IEmailOutboxService _emailOutboxService;
 
         public AddUserHandler(
             IIdentityAdminDbContext dbContext,
             UserManager<ApplicationUser> userManager,
             IConfiguration config,
-            IEmailService emailService)
+            IEmailOutboxService emailOutboxService)
         {
             _dbContext = dbContext;
             _userManager = userManager;
             _config = config;
-            _emailService = emailService;
+            _emailOutboxService = emailOutboxService;
         }
 
         public async Task<Result<string>> Handle(AddUserCommand request, CancellationToken cancellationToken)
@@ -91,7 +92,8 @@ namespace IdentityAdmin.Features.Users.Commands.AddUser
                     var subject = EmailTemplates.Subjects.SetPassword;
                     var body = string.Format(EmailTemplates.Bodies.SetPasswordHtml, setPasswordUrl);
 
-                    await _emailService.SendEmailAsync(user.Email, subject, body);
+                    await _emailOutboxService.EnqueueAsync(user.Email, subject, body, cancellationToken);
+                    await _dbContext.SaveChangesAsync(cancellationToken);
 
                     await _dbContext.CommitTransactionAsync(cancellationToken);
                     return Result<string>.Ok(user.Id.ToString(), AppStrings.Success.UserCreated);

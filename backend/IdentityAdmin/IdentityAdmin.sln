@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.14.36623.8
+# Visual Studio Version 18
+VisualStudioVersion = 18.8.12023.21 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityAdmin.API", "IdentityAdmin.API\IdentityAdmin.API.csproj", "{956DC1EE-C470-4F3D-A131-F839BA3F1C84}"
 EndProject
@@ -16,6 +16,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityAdmin.Web", "IdentityAdmin.Web\IdentityAdmin.Web.csproj", "{B7A9422F-DDD4-44DB-8BAB-1B30A4C21534}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityAdmin.UnitTest", "IdentityAdmin.UnitTest\IdentityAdmin.UnitTest.csproj", "{6704987E-E855-49C8-9FCD-38EB848676E1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityAdmin.EmailWorker", "IdentityAdmin.EmailWorker\IdentityAdmin.EmailWorker.csproj", "{5AA6A49F-C22F-48A7-AB1D-B7C43D73B66A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IdentityAdmin.AppHost", "IdentityAdmin.AppHost\IdentityAdmin.AppHost.csproj", "{A04CD2AA-F169-4A84-8B7F-DAFE46F28616}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -51,6 +55,14 @@ Global
 		{6704987E-E855-49C8-9FCD-38EB848676E1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6704987E-E855-49C8-9FCD-38EB848676E1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6704987E-E855-49C8-9FCD-38EB848676E1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5AA6A49F-C22F-48A7-AB1D-B7C43D73B66A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5AA6A49F-C22F-48A7-AB1D-B7C43D73B66A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5AA6A49F-C22F-48A7-AB1D-B7C43D73B66A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5AA6A49F-C22F-48A7-AB1D-B7C43D73B66A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A04CD2AA-F169-4A84-8B7F-DAFE46F28616}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A04CD2AA-F169-4A84-8B7F-DAFE46F28616}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A04CD2AA-F169-4A84-8B7F-DAFE46F28616}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A04CD2AA-F169-4A84-8B7F-DAFE46F28616}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

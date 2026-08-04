@@ -1,4 +1,5 @@
-﻿using IdentityAdmin.Domain.Users;
+﻿using IdentityAdmin.Domain.Outbox;
+using IdentityAdmin.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using OpenIddict.EntityFrameworkCore.Models;
@@ -15,6 +16,7 @@ namespace IdentityAdmin.SharedKernel.Contexts
         DbSet<RbacApplication> RbacApplication { get; set; }
         DbSet<RbacPermission> RbacPermission { get; set; }
         DbSet<RbacRolePermission> RbacRolePermissions { get; set; }
+        DbSet<OutboxMessage> OutboxMessages { get; set; }
 
 
         // Manage Client Applications
