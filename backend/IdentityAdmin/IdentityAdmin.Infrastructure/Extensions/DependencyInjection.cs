@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using IdentityAdmin.Infrastructure.Contexts;
 using IdentityAdmin.Infrastructure.Services.Email;
+using IdentityAdmin.Infrastructure.Services.Outbox;
 using IdentityAdmin.SharedKernel.Contexts;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -47,10 +48,14 @@ namespace IdentityAdmin.Infrastructure.Extensions
                         .UseDbContext<IdentityAdminDbContext>();
                 });
 
+            services.AddScoped<IEmailOutboxService, EmailOutboxService>();
             services.AddScoped<IEmailService, EmailService>();
+            services.AddScoped<IOutboxProcessor, OutboxProcessor>();
 
             services.Configure<MailerSendSettings>(options =>
                 configuration.GetSection("MailerSend").Bind(options));
+            services.Configure<OutboxProcessingOptions>(options =>
+                configuration.GetSection("Outbox").Bind(options));
 
             services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
 

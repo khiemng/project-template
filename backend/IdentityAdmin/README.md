@@ -11,6 +11,15 @@ Instructions on how to install and set up the project.
 ## Usage
 Examples and instructions on how to use the project effectively.
 
+### Email Outbox Worker
+Transactional emails are now queued into the database outbox and delivered by the `IdentityAdmin.EmailWorker` background service.
+
+Before running the full stack locally:
+- apply the latest EF Core migrations so the `OutboxMessages` table exists
+- start the API together with the email worker, preferably via `IdentityAdmin.AppHost`
+
+The API no longer sends create-user or reset-password emails inline during the HTTP request.
+
 ## Configuration
 
 ### Seed Data

@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\IdentityAdmin.API\IdentityAdmin.API.csproj" />
+    <ProjectReference Include="..\IdentityAdmin.EmailWorker\IdentityAdmin.EmailWorker.csproj" />
     <ProjectReference Include="..\IdentityAdmin.Web\IdentityAdmin.Web.csproj" />
   </ItemGroup>
 
