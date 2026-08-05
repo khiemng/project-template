@@ -12,7 +12,6 @@ namespace IdentityAdmin.Domain.Outbox
         public int RetryCount { get; private set; }
         public string? LastError { get; private set; }
         public Guid? LockId { get; private set; }
-        public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
 
         public void MarkProcessing(Guid lockId, DateTime lockedOnUtc)
         {
