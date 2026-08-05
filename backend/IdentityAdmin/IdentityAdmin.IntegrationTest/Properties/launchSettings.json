@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "IdentityAdmin.IntegrationTest": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "KEEP_INTEGRATION_TEST_DB": "false"
+      },
+      "dotnetRunMessages": true
+    }
+  }
+}

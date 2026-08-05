@@ -52,16 +52,6 @@ namespace IdentityAdmin.Infrastructure.Services.Email
 
             var responseBody = await response.Content.ReadAsStringAsync();
 
-            _logger.LogInformation(
-                "MailerSend response. StatusCode: {StatusCode}. ResponseBody: {ResponseBody}",
-                (int)response.StatusCode,
-                responseBody);
-
-            _logger.LogInformation(
-                "MailerSend config. FromEmail: '{FromEmail}', FromName: '{FromName}'",
-                _settings.FromEmail,
-                _settings.FromName);
-
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogError(

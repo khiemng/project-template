@@ -125,7 +125,6 @@ namespace IdentityAdmin.Infrastructure.Contexts
                     .HasMaxLength(256)
                     .IsRequired();
                 outbox.Property(x => x.Payload)
-                    .HasColumnType("nvarchar(max)")
                     .IsRequired();
                 outbox.Property(x => x.Status)
                     .HasConversion<int>()
@@ -134,8 +133,6 @@ namespace IdentityAdmin.Infrastructure.Contexts
                     .IsRequired();
                 outbox.Property(x => x.LastError)
                     .HasMaxLength(4000);
-                outbox.Property(x => x.RowVersion)
-                    .IsRowVersion();
 
                 outbox.HasIndex(x => new { x.Status, x.NextAttemptOnUtc, x.OccurredOnUtc });
                 outbox.HasIndex(x => new { x.Status, x.LockedOnUtc });
