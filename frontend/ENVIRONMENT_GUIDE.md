@@ -27,8 +27,8 @@ Use `local` when you want the frontend to work with services running on your mac
 
 Current local backend conventions in this repo:
 
-- Identity server: `https://localhost:44321`
-- API: `https://localhost:44329/api`
+- Identity server: `https://localhost:7029`
+- API: `https://localhost:7279/api`
 
 ### development
 
