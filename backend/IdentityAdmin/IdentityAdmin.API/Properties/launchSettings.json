@@ -40,7 +40,7 @@
     "anonymousAuthentication": true,
     "iisExpress": {
       "applicationUrl": "http://localhost:57171/",
-      "sslPort": 44329
+      "sslPort": 7279
     }
   }
 }
