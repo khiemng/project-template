@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.JavaScript" Version="13.2.4" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\IdentityAdmin.API\IdentityAdmin.API.csproj" />
     <ProjectReference Include="..\IdentityAdmin.EmailWorker\IdentityAdmin.EmailWorker.csproj" />
     <ProjectReference Include="..\IdentityAdmin.Web\IdentityAdmin.Web.csproj" />
