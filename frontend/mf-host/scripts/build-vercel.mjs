@@ -45,7 +45,11 @@ function runNpm(args, cwd) {
 }
 
 function ensureDependencies(app) {
-  runNpm(['ci', '--legacy-peer-deps'], app.root);
+  const nodeModulesPath = path.join(app.root, 'node_modules');
+
+  if (!existsSync(nodeModulesPath)) {
+    runNpm(['ci', '--legacy-peer-deps'], app.root);
+  }
 }
 
 for (const app of apps) {
