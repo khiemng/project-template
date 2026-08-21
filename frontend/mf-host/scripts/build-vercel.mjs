@@ -29,19 +29,30 @@ const apps = [
 ];
 
 function runNpm(args, cwd) {
-  if (process.platform === 'win32') {
-    execFileSync('cmd.exe', ['/d', '/s', '/c', 'npm.cmd', ...args], {
+  console.log(`\n========================================`);
+  console.log(`Running: npm ${args.join(' ')}`);
+  console.log(`Working directory: ${cwd}`);
+  console.log(`========================================\n`);
+
+  try {
+    if (process.platform === 'win32') {
+      execFileSync('cmd.exe', ['/d', '/s', '/c', 'npm.cmd', ...args], {
+        cwd,
+        stdio: 'inherit',
+      });
+
+      return;
+    }
+
+    execFileSync('npm', args, {
       cwd,
       stdio: 'inherit',
     });
-
-    return;
+  } catch (error) {
+    console.error(`\n❌ FAILED: npm ${args.join(' ')}`);
+    console.error(`❌ DIRECTORY: ${cwd}`);
+    throw error;
   }
-
-  execFileSync('npm', args, {
-    cwd,
-    stdio: 'inherit',
-  });
 }
 
 function ensureDependencies(app) {
@@ -53,8 +64,18 @@ function ensureDependencies(app) {
 }
 
 for (const app of apps) {
+  console.log(`\n\n🚀 BUILDING APP: ${app.name}`);
+  console.log(`📁 ROOT: ${app.root}`);
+  console.log(`🎯 TARGET: build:${buildTarget}\n`);
+
   ensureDependencies(app);
-  runNpm(['run', `build:${buildTarget}`], app.root);
+
+  runNpm(
+    ['run', `build:${buildTarget}`],
+    app.root
+  );
+
+  console.log(`\n✅ BUILD SUCCESS: ${app.name}\n`);
 }
 
 for (const app of apps.filter(currentApp => currentApp.hostOutputPath)) {
