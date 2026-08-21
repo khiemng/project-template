@@ -56,17 +56,16 @@ function runNpm(args, cwd) {
 }
 
 function ensureDependencies(app) {
-  const nodeModulesPath = path.join(app.root, 'node_modules');
+  console.log(`\n📦 Installing dependencies for ${app.name}`);
 
-  if (!existsSync(nodeModulesPath)) {
-    runNpm(['ci', '--legacy-peer-deps'], app.root);
-  }
+  runNpm(
+    ['ci', '--legacy-peer-deps'],
+    app.root
+  );
 }
 
 for (const app of apps) {
-  console.log(`\n\n🚀 BUILDING APP: ${app.name}`);
-  console.log(`📁 ROOT: ${app.root}`);
-  console.log(`🎯 TARGET: build:${buildTarget}\n`);
+  console.log(`\n🚀 BUILDING ${app.name}`);
 
   ensureDependencies(app);
 
@@ -74,8 +73,6 @@ for (const app of apps) {
     ['run', `build:${buildTarget}`],
     app.root
   );
-
-  console.log(`\n✅ BUILD SUCCESS: ${app.name}\n`);
 }
 
 for (const app of apps.filter(currentApp => currentApp.hostOutputPath)) {
