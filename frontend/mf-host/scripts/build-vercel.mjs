@@ -57,9 +57,6 @@ const apps = [
 ];
 
 function runNpm(args, cwd) {
-  console.log(`\n> npm ${args.join(' ')}`);
-  console.log(`> cwd: ${cwd}\n`);
-
   if (process.platform === 'win32') {
     execFileSync(
       'cmd.exe',
