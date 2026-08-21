@@ -55,24 +55,17 @@ function runNpm(args, cwd) {
   }
 }
 
-function ensureDependencies(app) {
-  console.log(`\n📦 Installing dependencies for ${app.name}`);
-
-  runNpm(
-    ['ci', '--legacy-peer-deps'],
-    app.root
-  );
-}
-
 for (const app of apps) {
-  console.log(`\n🚀 BUILDING ${app.name}`);
-
-  ensureDependencies(app);
+  console.log(`\n🚀 BUILDING APP: ${app.name}`);
+  console.log(`📁 ROOT: ${app.root}`);
+  console.log(`🎯 TARGET: build:${buildTarget}`);
 
   runNpm(
     ['run', `build:${buildTarget}`],
     app.root
   );
+
+  console.log(`✅ BUILD SUCCESS: ${app.name}`);
 }
 
 for (const app of apps.filter(currentApp => currentApp.hostOutputPath)) {
