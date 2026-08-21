@@ -12,11 +12,11 @@ const mfConfig = withModuleFederationPlugin({
   name: 'user-management-app',
   filename: 'remoteEntry.js',
   exposes: {
-    './UserManagement': './src/app/app.component.ts',
-    './UserList': './src/app/components/users/user-list/user-list.component.ts',
-    './UserForm': './src/app/components/users/user-form/user-form.component.ts',
-    './UserProfile': './src/app/components/users/user-profile/user-profile.component.ts',
-    './UserChangePassword': './src/app/components/users/change-password/change-password.component.ts',
+    './UserManagement': './src/exposes/user-management.ts',
+    './UserList': './src/exposes/user-list.ts',
+    './UserForm': './src/exposes/user-form.ts',
+    './UserProfile': './src/exposes/user-profile.ts',
+    './UserChangePassword': './src/exposes/user-change-password.ts',
   },
   shared: {
     ...shareAll({ singleton: true, strictVersion: true, requiredVersion: 'auto' }),
