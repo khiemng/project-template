@@ -24,7 +24,7 @@ export function initializeTelemetry(): void {
   telemetryGlobal[telemetryInitFlag] = true;
 
   const exporter = new OTLPTraceExporter({
-    url: 'https://localhost:16175/v1/traces',
+    url: 'https://localhost:4318/v1/traces',
   });
 
   const provider = new WebTracerProvider({

@@ -8,7 +8,7 @@ import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
 
 const exporter = new OTLPTraceExporter({
-  url: 'https://localhost:16175/v1/traces',
+  url: 'https://localhost:4318/v1/traces',
   headers: {
     'x-otlp-api-key': '37c2f4b5f50581b568dd5523eaa2f3a266d2e534496671e946b98742ee73a366'
   }
