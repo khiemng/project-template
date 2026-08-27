@@ -6,28 +6,61 @@ import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
+import { environment } from './environments/environment';
 
-const exporter = new OTLPTraceExporter({
-  url: 'https://localhost:4318/v1/traces',
-  headers: {
-    'x-otlp-api-key': '37c2f4b5f50581b568dd5523eaa2f3a266d2e534496671e946b98742ee73a366'
+const telemetryInitFlag = '__mfHostTelemetryInitialized';
+
+interface FrontendTelemetryConfig {
+  enabled: boolean;
+  exporterUrl: string | null;
+  serviceName: string;
+  serviceNamespace: string;
+  deploymentEnvironment: string;
+}
+
+interface TelemetryGlobalState {
+  [telemetryInitFlag]?: boolean;
+}
+
+function getTelemetryConfig(): FrontendTelemetryConfig {
+  return environment.telemetry;
+}
+
+export function initializeTelemetry(): void {
+  const telemetryGlobal = globalThis as typeof globalThis & TelemetryGlobalState;
+
+  if (telemetryGlobal[telemetryInitFlag]) {
+    return;
   }
-});
 
-const provider = new WebTracerProvider({
-  resource: resourceFromAttributes({
-    [ATTR_SERVICE_NAME]: 'mf-host'
-  }),
-  spanProcessors: [
-    new BatchSpanProcessor(exporter)
-  ]
-});
+  telemetryGlobal[telemetryInitFlag] = true;
 
-provider.register();
+  const telemetry = getTelemetryConfig();
 
-registerInstrumentations({
-  instrumentations: [
-    new FetchInstrumentation(),
-    new XMLHttpRequestInstrumentation()
-  ]
-});
+  if (!telemetry.enabled || !telemetry.exporterUrl) {
+    return;
+  }
+
+  const exporter = new OTLPTraceExporter({
+    url: telemetry.exporterUrl,
+  });
+
+  const provider = new WebTracerProvider({
+    resource: resourceFromAttributes({
+      [ATTR_SERVICE_NAME]: telemetry.serviceName,
+      'service.namespace': telemetry.serviceNamespace,
+      'deployment.environment.name': telemetry.deploymentEnvironment,
+    }),
+    spanProcessors: [new BatchSpanProcessor(exporter)],
+  });
+
+  provider.register();
+
+  registerInstrumentations({
+    tracerProvider: provider,
+    instrumentations: [
+      new FetchInstrumentation(),
+      new XMLHttpRequestInstrumentation(),
+    ],
+  });
+}

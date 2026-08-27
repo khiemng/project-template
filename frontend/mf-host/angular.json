@@ -95,6 +95,17 @@
                   "with": "src/environments/environment.local.ts"
                 }
               ]
+            },
+            "local-aspire": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.local-aspire.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "development"
@@ -104,6 +115,9 @@
           "configurations": {
             "local": {
               "buildTarget": "mf-host:build:local"
+            },
+            "local-aspire": {
+              "buildTarget": "mf-host:build:local-aspire"
             },
             "production": {
               "buildTarget": "mf-host:build:production",

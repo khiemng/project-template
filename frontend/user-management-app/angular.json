@@ -83,6 +83,17 @@
                   "with": "src/environments/environment.local.ts"
                 }
               ]
+            },
+            "local-aspire": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.local-aspire.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "development"
@@ -92,6 +103,9 @@
           "configurations": {
             "local": {
               "buildTarget": "user-management-app:build:local"
+            },
+            "local-aspire": {
+              "buildTarget": "user-management-app:build:local-aspire"
             },
             "production": {
               "buildTarget": "user-management-app:build:production",

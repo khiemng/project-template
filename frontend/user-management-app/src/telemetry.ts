@@ -7,15 +7,28 @@ import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { FetchInstrumentation } from '@opentelemetry/instrumentation-fetch';
 import { XMLHttpRequestInstrumentation } from '@opentelemetry/instrumentation-xml-http-request';
+import { environment } from './environments/environment';
 
 const telemetryInitFlag = '__userManagementAppTelemetryInitialized';
 
-type TelemetryGlobal = typeof globalThis & {
+interface FrontendTelemetryConfig {
+  enabled: boolean;
+  exporterUrl: string | null;
+  serviceName: string;
+  serviceNamespace: string;
+  deploymentEnvironment: string;
+}
+
+interface TelemetryGlobalState {
   [telemetryInitFlag]?: boolean;
-};
+}
+
+function getTelemetryConfig(): FrontendTelemetryConfig {
+  return environment.telemetry;
+}
 
 export function initializeTelemetry(): void {
-  const telemetryGlobal = globalThis as TelemetryGlobal;
+  const telemetryGlobal = globalThis as typeof globalThis & TelemetryGlobalState;
 
   if (telemetryGlobal[telemetryInitFlag]) {
     return;
@@ -23,13 +36,21 @@ export function initializeTelemetry(): void {
 
   telemetryGlobal[telemetryInitFlag] = true;
 
+  const telemetry = getTelemetryConfig();
+
+  if (!telemetry.enabled || !telemetry.exporterUrl) {
+    return;
+  }
+
   const exporter = new OTLPTraceExporter({
-    url: 'https://localhost:4318/v1/traces',
+    url: telemetry.exporterUrl,
   });
 
   const provider = new WebTracerProvider({
     resource: resourceFromAttributes({
-      [ATTR_SERVICE_NAME]: 'user-management-app',
+      [ATTR_SERVICE_NAME]: telemetry.serviceName,
+      'service.namespace': telemetry.serviceNamespace,
+      'deployment.environment.name': telemetry.deploymentEnvironment,
     }),
     spanProcessors: [new BatchSpanProcessor(exporter)],
   });

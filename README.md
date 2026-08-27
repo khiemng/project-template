@@ -1,5 +1,121 @@
 # Identity Admin
 
+## Local development modes
+
+This repository supports two local Aspire workflows:
+
+- `Aspire AppHost`: one orchestrated local developer workflow for backend services, frontend apps, and the Aspire dashboard.
+- `Aspire standalone`: run the Aspire dashboard separately with Docker while starting backend and frontend processes yourself.
+
+Choose the mode based on what you need:
+
+- Use `Aspire AppHost` for the normal developer experience.
+- Use `Aspire standalone` when you want the dashboard running independently from AppHost.
+
+## Run Aspire AppHost
+
+Use this mode for day-to-day local development.
+
+What it does:
+
+- Starts `IdentityAdmin.API`
+- Starts `IdentityAdmin.Web`
+- Starts `IdentityAdmin.EmailWorker`
+- Starts `mf-host`
+- Starts `client-application`
+- Starts `user-management-app`
+- Starts the Aspire dashboard managed by AppHost
+
+How to run:
+
+1. Open `backend/IdentityAdmin/IdentityAdmin.sln` or the `IdentityAdmin.AppHost` project in your IDE.
+2. Start `IdentityAdmin.AppHost` with the `https` launch profile.
+3. Wait for the backend services, frontend dev servers, and dashboard to start.
+4. Open the dashboard URL shown by AppHost.
+
+Frontend behavior in this mode:
+
+- AppHost starts frontend apps by calling `npm start`.
+- `npm start` uses the Angular `local` configuration.
+- Browser traces from the frontend are exported to the AppHost OTLP/HTTP endpoint.
+
+Backend behavior in this mode:
+
+- Backend services export telemetry using the OpenTelemetry .NET SDK configured in each service.
+- The AppHost dashboard receives both backend and frontend traces.
+
+## Run Aspire standalone
+
+Use this mode when you want the Aspire dashboard independent from AppHost.
+
+### Start the standalone dashboard
+
+From `backend/IdentityAdmin`:
+
+```powershell
+docker compose up -d aspire-dashboard
+```
+
+Current local standalone endpoints:
+
+- Dashboard UI: `http://localhost:18888`
+- OTLP/gRPC: `http://localhost:18889`
+- OTLP/gRPC compatibility alias: `http://localhost:4317`
+- OTLP/HTTP: `http://localhost:18890`
+- OTLP/HTTP browser alias: `http://localhost:4318/v1/traces`
+
+### Start backend services for standalone mode
+
+Run backend services normally with their local profiles.
+
+- `IdentityAdmin.Web` exports OTLP/gRPC to `http://localhost:18889`
+- `IdentityAdmin.API` exports OTLP/gRPC to `http://localhost:18889`
+
+### Start frontend services for standalone mode
+
+Run each frontend app with the Aspire-specific Angular configuration:
+
+```powershell
+cd frontend/mf-host
+npm run start:aspire
+```
+
+```powershell
+cd frontend/user-management-app
+npm run start:aspire
+```
+
+```powershell
+cd frontend/client-application
+npm run start:aspire
+```
+
+Frontend behavior in this mode:
+
+- `start:aspire` uses the Angular `local-aspire` configuration.
+- Browser traces are exported over OTLP/HTTP to `http://localhost:4318/v1/traces`.
+- This mode is required if you want frontend traces in the standalone dashboard.
+
+## Switch quickly between modes
+
+Use these rules to switch without editing files:
+
+- For `Aspire AppHost`, run AppHost and use `npm start` if you run frontends manually.
+- For `Aspire standalone`, run `docker compose up -d aspire-dashboard` and use `npm run start:aspire` for each frontend.
+- Stop the existing frontend dev server before starting the same app in the other mode, otherwise the port is already in use.
+
+Quick mapping:
+
+- `npm start` => AppHost-oriented frontend flow
+- `npm run start:aspire` => standalone dashboard frontend flow
+
+## Troubleshooting traces
+
+- If frontend traces do not appear in standalone mode, confirm the frontend was started with `npm run start:aspire` rather than `npm start`.
+- If backend traces do not appear in standalone mode, confirm the dashboard container is running and port `18889` is published.
+- If frontend traces do not appear in AppHost mode, restart the frontend dev servers after AppHost starts so the current local telemetry configuration is loaded.
+- Standalone mode focuses on telemetry. Resource views are more limited unless a resource service is configured.
+
 ## Production deployment
 
 Production backend deployment is handled by `.github/workflows/deploy-backend-production.yml`.

@@ -4,4 +4,11 @@ export const environment = {
   uploadServer: 'https://localhost:7279',
   identityServerUrl: 'https://localhost:7029',
   identityServerLogout: 'https://localhost:7029/auth/signout?client_id=mf-host',
+  telemetry: {
+    enabled: true,
+    exporterUrl: 'https://localhost:16175/v1/traces',
+    serviceName: 'user-management-app',
+    serviceNamespace: 'identity-admin.frontend',
+    deploymentEnvironment: 'local',
+  },
 };

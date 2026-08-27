@@ -16,6 +16,7 @@
         "ASPIRE_DASHBOARD_OTLP_HTTP_ENDPOINT_URL": "https://localhost:16175",
         "ASPIRE_SHOW_DASHBOARD_RESOURCES": "true",
         "ASPIRE_DASHBOARD_CORS_ALLOWED_ORIGINS": "http://localhost:4200,http://localhost:4201,http://localhost:4202",
+        "DASHBOARD__OTLP__CORS__ALLOWEDHEADERS": "Content-Type",
         //"DASHBOARD__OTLP__AUTHMODE": "ApiKey",
         //"DASHBOARD__OTLP__PRIMARYAPIKEY": "37c2f4b5f50581b568dd5523eaa2f3a266d2e534496671e946b98742ee73a366",
         //"DASHBOARD__OTLP__CORS__ALLOWEDORIGINS": "http://localhost:4200",
